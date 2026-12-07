@@ -7,11 +7,16 @@ import json
 from pathlib import Path
 
 
-def build(experiment, out, campus=None):
+def build(experiment, out, campus=None, external=None):
     exp = json.loads(experiment.read_text(encoding="utf-8-sig"))
     if exp.get("schema") != 1 or not isinstance(exp["rows"], list):
         raise ValueError("Expected a geometry project")
     fresh = exp.get("mode") == "inference"
+    if external and not fresh:
+        exp["external"] = [
+            json.loads((external / f"building-{i}.json").read_text(encoding="utf8"))
+            for i in (0, 2, 3, 7)
+        ]
     files = {
         ("model.json" if fresh else "experiment.json"): experiment,
         "facade.obj": experiment.with_name("facade.obj" if fresh else "robust.obj"),
@@ -58,4 +63,9 @@ if __name__ == "__main__":
     for key in ("experiment", "out"):
         p.add_argument(key, type=Path)
     p.add_argument("--campus", type=Path, help="Review directory from facade.reconcile")
+    p.add_argument(
+        "--external",
+        type=Path,
+        help="Directory with results for the four transfer buildings",
+    )
     build(**vars(p.parse_args()))

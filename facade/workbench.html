@@ -64,6 +64,29 @@ document.querySelector('.scene small').textContent='拖动旋转 · 滚轮缩放
 document.querySelector('footer').textContent='本地项目 / 数据坐标单位';
 document.querySelector('[data-tab=lab]').hidden=true;
 }
+if(e.external){
+ const article=document.createElement('article');article.className='card pad slab';
+ const title=document.createElement('h2');title.textContent='跨建筑检验 · 四栋保留楼';article.append(title);
+ const explanation=document.createElement('p');explanation.textContent='每栋取点云覆盖点数最多的一面墙。橙色虚线为参考窗包围框，绿色为预测窗框。表内 IoU 使用实际参考多边形。';article.append(explanation);
+ const buildings=document.createElement('select'), methods=document.createElement('select');
+ buildings.setAttribute('aria-label','选择外部建筑');methods.setAttribute('aria-label','选择迁移方法');
+ for(const item of e.external)buildings.add(new Option('Building '+item.building,String(item.building)));
+ for(const [key,name] of Object.entries({baseline:'原始外接框',median:'局部中位数',baseline_source:'外接框＋源楼偏差',median_source:'中位数＋源楼偏差'}))methods.add(new Option(name,key));
+ methods.value='median_source';article.append(buildings,methods);
+ const summary=document.createElement('p'), surface=document.createElement('canvas');
+ surface.style.cssText='width:100%;height:auto;max-height:460px;background:#1c3035;cursor:default';
+ surface.width=960;surface.height=420;article.append(summary,surface);
+ function renderTransfer(){
+  const d=e.external.find(v=>String(v.building)===buildings.value),k=methods.value,m=d.metrics[k];
+  summary.textContent='面域 IoU '+(m.iou??0).toFixed(3)+'　匹配 '+m.tp+'　误加 '+m.fp+'　遗漏 '+m.fn+'　参考窗 '+d.reference_windows;
+  const c=surface.getContext('2d'), [w,h]=d.wall_extent, scale=Math.min(900/w,380/h);
+  const x=(960-w*scale)/2, y=(420+h*scale)/2;
+  c.clearRect(0,0,960,420);
+  function boxes(v,color,dash){c.strokeStyle=color;c.lineWidth=2;c.setLineDash(dash);for(const [l,b,r,t] of v)c.strokeRect(x+l*scale,y-t*scale,(r-l)*scale,(t-b)*scale)}
+  boxes([[0,0,w,h]],'#6b8786',[]);boxes(d.reference,'#ffc181',[5,3]);boxes(d.boxes[k],'#69d9b1',[]);
+ }
+ buildings.onchange=methods.onchange=renderTransfer;$('lab').prepend(article);renderTransfer();
+}
 if(e.equal_controls){
 const a=e.equal_controls, v=a.primary, article=document.createElement('article');article.className='card pad';article.style.marginTop='16px';const h=document.createElement('h3');h.textContent='同样 12 扇校准窗的对照';const summary=document.createElement('p');summary.textContent='旧法加同一列模板的边界误差为 '+v.baseline_column.toFixed(5)+'，新法为 '+v.median_column.toFixed(5)+'。9 个窗带任选 3 个校准，84 个切分中的误差比范围为 '+a.ratios_percentiles[0].toFixed(2)+' 至 '+a.ratios_percentiles[2].toFixed(2)+'，中位数 '+a.ratios_percentiles[1].toFixed(2)+'。这些切分共享同一立面。';article.append(h,summary);$('lab').append(article)}
 function download(name,data,mime){const u=URL.createObjectURL(new Blob([data],{type:mime}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
