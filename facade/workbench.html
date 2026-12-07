@@ -67,7 +67,7 @@ document.querySelector('[data-tab=lab]').hidden=true;
 if(e.external){
  const article=document.createElement('article');article.className='card pad slab';
  const title=document.createElement('h2');title.textContent='跨建筑检验 · 四栋保留楼';article.append(title);
- const explanation=document.createElement('p');explanation.textContent='每栋取点云覆盖点数最多的一面墙。橙色虚线为参考窗包围框，绿色为预测窗框。表内 IoU 使用实际参考多边形。';article.append(explanation);
+ const explanation=document.createElement('p');explanation.textContent='每栋取覆盖点数最多的一面墙。灰线为墙面外环的凸包，橙色虚线为参考窗包围框，绿色为预测窗框。表内 IoU 使用实际参考多边形。';article.append(explanation);
  const buildings=document.createElement('select'), methods=document.createElement('select');
  buildings.setAttribute('aria-label','选择外部建筑');methods.setAttribute('aria-label','选择迁移方法');
  for(const item of e.external)buildings.add(new Option('Building '+item.building,String(item.building)));
@@ -78,12 +78,12 @@ if(e.external){
  surface.width=960;surface.height=420;article.append(summary,surface);
  function renderTransfer(){
   const d=e.external.find(v=>String(v.building)===buildings.value),k=methods.value,m=d.metrics[k];
-  summary.textContent='面域 IoU '+(m.iou??0).toFixed(3)+'　匹配 '+m.tp+'　误加 '+m.fp+'　遗漏 '+m.fn+'　参考窗 '+d.reference_windows;
+  summary.textContent='面域 IoU '+(m.iou==null?'不适用':m.iou.toFixed(3))+'　匹配 '+m.tp+'　误加 '+m.fp+'　遗漏 '+m.fn+'　参考窗 '+d.reference_windows;
   const c=surface.getContext('2d'), [w,h]=d.wall_extent, scale=Math.min(900/w,380/h);
   const x=(960-w*scale)/2, y=(420+h*scale)/2;
   c.clearRect(0,0,960,420);
   function boxes(v,color,dash){c.strokeStyle=color;c.lineWidth=2;c.setLineDash(dash);for(const [l,b,r,t] of v)c.strokeRect(x+l*scale,y-t*scale,(r-l)*scale,(t-b)*scale)}
-  boxes([[0,0,w,h]],'#6b8786',[]);boxes(d.reference,'#ffc181',[5,3]);boxes(d.boxes[k],'#69d9b1',[]);
+  c.strokeStyle='#6b8786';c.setLineDash([]);c.beginPath();d.outline.forEach(([u,v],i)=>{if(i===0)c.moveTo(x+u*scale,y-v*scale);else c.lineTo(x+u*scale,y-v*scale)});c.closePath();c.stroke();boxes(d.reference,'#ffc181',[5,3]);boxes(d.boxes[k],'#69d9b1',[]);
  }
  buildings.onchange=methods.onchange=renderTransfer;$('lab').prepend(article);renderTransfer();
 }
