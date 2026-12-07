@@ -20,6 +20,11 @@ def build(experiment, out, campus=None):
         from .geo_stress import stress
 
         exp["stress"] = stress(exp)
+        controls = experiment.with_name("equal-controls.json")
+        if controls.is_file():
+            data = json.loads(controls.read_text(encoding="utf8"))
+            exp["equal_controls"] = {k: v for k, v in data.items() if k != "splits"}
+            files["equal-controls.json"] = controls
     if experiment.with_name("facade.ifc").is_file():
         files["facade.ifc"] = experiment.with_name("facade.ifc")
     if campus:
