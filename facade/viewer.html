@@ -1,0 +1,131 @@
+<!doctype html><html lang="zh"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>立面复核</title>
+<style>
+body{margin:0;background:radial-gradient(#314657,#101e2a);color:#eff8fa;font:16px system-ui;display:flex;flex-direction:column;height:100dvh}
+header,footer{padding:1rem 3vw;background:#132534}
+strong{font-size:1.3rem;margin-right:1rem}
+button{background:#28465a;color:white;cursor:pointer;border:0;padding:.7rem;border-radius:6px}
+button:focus-visible{outline:2px solid white}
+canvas,img{min-height:0;flex:1;width:100%;object-fit:contain}
+canvas{touch-action:none;cursor:grab}
+main{display:flex;flex:1;min-height:0}
+canvas,#photo{min-width:0}
+aside{background:#182c3b;width:245px;overflow:auto;padding:1.2rem;flex:none}
+small{display:block;color:#abc2d0;padding:.4rem 0}
+aside img{height:clamp(85px,15vh,170px)}
+select{background:white;padding:.55rem;width:100%;border-radius:5px}
+.selected{background:#ffa054;color:#101e2a}
+#items button{margin:.22rem}
+#save{background:#28706b;width:100%}
+@media(max-width:700px){body{height:auto}main{display:block}canvas,#photo{height:46vh}aside{width:auto}aside img{height:170px}}
+</style>
+<header><strong>立面影像复核</strong>
+<button id="mode">查看照片</button> <button id="layer">隐藏分割</button>
+<button id="extent">显示全部构件</button>
+<button id="home">复位</button> <button id="plus">放大</button> <button id="minus">缩小</button></header>
+<main><canvas id="view"></canvas><img id="photo" hidden alt="测绘照片">
+<aside><strong>差异复核</strong><small id="counts"></small>
+<section id="queue"><div id="items"></div>
+<small>分割原图 · 候选位于中央</small><img id="detail" alt="原图局部">
+<small id="label"></small><img id="ref" alt="辅助视角">
+<label>初步判断<select id="choice">
+<option>待核查</option><option>疑似漏建窗</option><option>疑似门或其他构件</option><option>疑似误分割</option><option>证据不足，需补拍</option></select></label>
+<small>仅在当前页面暂存，不改写 IFC。</small><button id="save">导出复核记录</button></section></aside></main>
+<footer><b style="color:#44efbf">● 匹配已有窗</b>　<b style="color:#ffa054">● 未匹配候选</b>　拖动旋转 · 滚轮缩放<br>单视角分割投影到已有表面，未覆盖的区域请看照片。全部待复核，模型尺度未经实测。</footer>
+<script>
+const data=/*PAYLOAD*/null;
+const records=data.cases.map(c=>({prompt:c.id,box:c.box,status:'待核查'}));
+counts.textContent=data.matched+' 项匹配 · '+records.length+' 个未匹配候选 · '+(data.total-data.matched)+' 个已有窗未匹配';
+queue.hidden=!records.length;
+data.cases.forEach((c,i)=>{
+ const btn=document.createElement('button');
+ btn.textContent='候选 '+c.id;
+ items.append(btn);
+ btn.onclick=()=>{
+   for(const b of items.children)b.classList.toggle('selected',b===btn);
+   detail.src=c.crop; ref.hidden=!c.ref;
+   if(c.ref)ref.src=c.ref;
+   label.textContent=c.ref?'辅助视角 · 目视关联，待核实':'无辅助视角';
+   choice.value=records[i].status;
+   choice.onchange=()=>{records[i].status=choice.value};
+ };
+ if(!i)btn.click();
+});
+save.onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({evidence:data.evidence,records},null,2)],{type:'application/json'}));
+ a.download='decisions.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+const gl=view.getContext('webgl');
+let overlay=1, yaw=-.06, pitch=.12, zoom=1, focused=true;
+const textures=[];
+let program, vertices;
+function draw(){
+  photo.src=data.images[overlay];
+  if(!gl || view.hidden || !textures[overlay])return;
+  view.width=view.clientWidth*devicePixelRatio;
+  view.height=view.clientHeight*devicePixelRatio;
+  gl.viewport(0,0,view.width,view.height);
+  const aspect=view.width/view.height;
+  const scale=zoom*Math.min(.84*aspect,1.45);
+  gl.uniform4f(gl.getUniformLocation(program,'params'),yaw,pitch,scale/aspect,scale);
+  gl.bindTexture(gl.TEXTURE_2D,textures[overlay]);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.drawArrays(gl.TRIANGLES,0,focused ? data.focus : vertices.length/5);
+}
+mode.onclick=()=>{
+  view.hidden=!view.hidden;photo.hidden=!view.hidden;
+  for(const b of [extent,home,plus,minus])b.disabled=view.hidden;
+  mode.textContent=view.hidden?'查看三维':'查看照片';draw();
+};
+layer.onclick=()=>{overlay=1-overlay;layer.textContent=overlay?'隐藏分割':'显示分割';draw()};
+extent.onclick=()=>{focused=!focused;extent.textContent=focused?'显示全部构件':'只看复核立面';draw()};
+home.onclick=()=>{yaw=-.06;pitch=.12;zoom=1;draw()};
+function resize(f){zoom=Math.min(6,Math.max(.3,zoom*f));draw()}
+plus.onclick=()=>resize(1.2);minus.onclick=()=>resize(1/1.2);
+view.onwheel=e=>resize(Math.exp(-e.deltaY*.002));
+view.onpointerdown=e=>view.setPointerCapture(e.pointerId);
+view.onpointermove=e=>{
+ if(view.hasPointerCapture(e.pointerId)){yaw+=e.movementX*.008;pitch+=e.movementY*.008;draw()}
+};
+window.onresize=draw;
+if(!gl){mode.click();mode.disabled=true;mode.textContent='WebGL 不可用'}
+else {
+ program=gl.createProgram();
+ function shader(type,code){
+   const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);
+   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+   gl.attachShader(program,s);
+ }
+ shader(gl.VERTEX_SHADER,`attribute vec3 pos; attribute vec2 uv;
+ varying mediump vec2 coord; uniform vec4 params;
+ void main(){
+ float a=params.x,b=params.y;
+ float x=pos.x*cos(a)-pos.y*sin(a),d=pos.x*sin(a)+pos.y*cos(a);
+ gl_Position=vec4(x*params.z,(pos.z*cos(b)+d*sin(b))*params.w,
+ (d*cos(b)-pos.z*sin(b))*.45,1.0);coord=uv;}`);
+ shader(gl.FRAGMENT_SHADER,`precision mediump float;
+ varying mediump vec2 coord;uniform sampler2D imageTex;
+ void main(){gl_FragColor=texture2D(imageTex,coord);}`);
+ gl.linkProgram(program);gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
+ vertices=new Float32Array(Uint8Array.from(atob(data.vertices),c=>c.charCodeAt(0)).buffer);
+ extent.hidden=data.focus===vertices.length/5;
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+ for(const [name,n,offset] of [['pos',3,0],['uv',2,12]]){
+   const i=gl.getAttribLocation(program,name);
+   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,20,offset);
+ }
+ data.images.forEach((src,i)=>{
+   const im=new Image();
+   im.onload=()=>{
+     textures[i]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,textures[i]);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
+     for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);draw();
+   };
+   im.src=src;
+ });
+}
+</script></html>

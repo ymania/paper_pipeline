@@ -1,0 +1,344 @@
+{
+  "estimated_bias": 0.1548713235294117,
+  "matched": {
+    "means": {
+      "random": {
+        "loss": 7.986,
+        "expected": 8.041044053248257,
+        "total": 10.486,
+        "spent": 10.0,
+        "deferred": 4.894,
+        "wrong": 0.644,
+        "false_empty": 0.09
+      },
+      "coverage": {
+        "loss": 7.426,
+        "expected": 7.475263595115651,
+        "total": 9.926,
+        "spent": 10.0,
+        "deferred": 4.446,
+        "wrong": 0.63,
+        "false_empty": 0.104
+      },
+      "repeat": {
+        "loss": 3.944,
+        "expected": 4.019299107061635,
+        "total": 6.444,
+        "spent": 10.0,
+        "deferred": 2.208,
+        "wrong": 0.4,
+        "false_empty": 0.042
+      },
+      "entropy": {
+        "loss": 3.636,
+        "expected": 3.5343740037093823,
+        "total": 6.136,
+        "spent": 10.0,
+        "deferred": 1.588,
+        "wrong": 0.414,
+        "false_empty": 0.064
+      },
+      "risk": {
+        "loss": 3.44,
+        "expected": 3.586962426829227,
+        "total": 5.94,
+        "spent": 10.0,
+        "deferred": 1.644,
+        "wrong": 0.384,
+        "false_empty": 0.054
+      },
+      "stop": {
+        "loss": 3.448,
+        "expected": 3.6035453021766326,
+        "total": 5.929,
+        "spent": 9.924,
+        "deferred": 1.656,
+        "wrong": 0.386,
+        "false_empty": 0.054
+      },
+      "terminal": {
+        "loss": 3.582,
+        "expected": 3.4753301062346997,
+        "total": 6.0595,
+        "spent": 9.91,
+        "deferred": 1.578,
+        "wrong": 0.412,
+        "false_empty": 0.058
+      }
+    },
+    "total_minus_entropy_mean_ci95": {
+      "risk": [
+        -0.196,
+        -0.51205,
+        0.11804999999999972
+      ],
+      "stop": [
+        -0.207,
+        -0.5195124999999999,
+        0.10312499999999931
+      ],
+      "terminal": [
+        -0.0765,
+        -0.2370125,
+        0.07952499999999986
+      ]
+    }
+  },
+  "shared_error": {
+    "means": {
+      "random": {
+        "loss": 23.336,
+        "expected": 8.09022380954541,
+        "total": 25.836,
+        "spent": 10.0,
+        "deferred": 4.908,
+        "wrong": 3.39,
+        "false_empty": 0.794
+      },
+      "coverage": {
+        "loss": 23.056,
+        "expected": 7.493831293483479,
+        "total": 25.556,
+        "spent": 10.0,
+        "deferred": 4.456,
+        "wrong": 3.44,
+        "false_empty": 0.784
+      },
+      "repeat": {
+        "loss": 21.762,
+        "expected": 4.003912893266153,
+        "total": 24.262,
+        "spent": 10.0,
+        "deferred": 2.202,
+        "wrong": 3.606,
+        "false_empty": 0.876
+      },
+      "entropy": {
+        "loss": 21.85,
+        "expected": 3.5768670206839936,
+        "total": 24.35,
+        "spent": 10.0,
+        "deferred": 1.67,
+        "wrong": 3.68,
+        "false_empty": 0.898
+      },
+      "risk": {
+        "loss": 21.91,
+        "expected": 3.5515676991190133,
+        "total": 24.41,
+        "spent": 10.0,
+        "deferred": 1.598,
+        "wrong": 3.702,
+        "false_empty": 0.916
+      },
+      "stop": {
+        "loss": 21.878,
+        "expected": 3.551479989191881,
+        "total": 24.3575,
+        "spent": 9.918,
+        "deferred": 1.598,
+        "wrong": 3.694,
+        "false_empty": 0.916
+      },
+      "terminal": {
+        "loss": 21.834,
+        "expected": 3.4993262188419827,
+        "total": 24.312,
+        "spent": 9.912,
+        "deferred": 1.606,
+        "wrong": 3.692,
+        "false_empty": 0.906
+      }
+    },
+    "total_minus_entropy_mean_ci95": {
+      "risk": [
+        0.06,
+        -0.34005,
+        0.5
+      ],
+      "stop": [
+        0.0075,
+        -0.402525,
+        0.4575
+      ],
+      "terminal": [
+        -0.038,
+        -0.25701250000000003,
+        0.1840374999999998
+      ]
+    }
+  },
+  "known_bias": {
+    "means": {
+      "random": {
+        "loss": 19.49,
+        "expected": 19.53044659901491,
+        "total": 21.99,
+        "spent": 10.0,
+        "deferred": 13.206,
+        "wrong": 1.536,
+        "false_empty": 0.0
+      },
+      "coverage": {
+        "loss": 19.378,
+        "expected": 19.358368209789507,
+        "total": 21.878,
+        "spent": 10.0,
+        "deferred": 13.158,
+        "wrong": 1.518,
+        "false_empty": 0.0
+      },
+      "repeat": {
+        "loss": 18.218,
+        "expected": 18.368340804431522,
+        "total": 20.718,
+        "spent": 10.0,
+        "deferred": 11.65,
+        "wrong": 1.648,
+        "false_empty": 0.0
+      },
+      "entropy": {
+        "loss": 18.14,
+        "expected": 18.231342923204764,
+        "total": 20.64,
+        "spent": 10.0,
+        "deferred": 11.296,
+        "wrong": 1.696,
+        "false_empty": 0.0
+      },
+      "risk": {
+        "loss": 18.296,
+        "expected": 18.58466773995388,
+        "total": 20.796,
+        "spent": 10.0,
+        "deferred": 11.888,
+        "wrong": 1.61,
+        "false_empty": 0.0
+      },
+      "stop": {
+        "loss": 18.412,
+        "expected": 18.712877640068243,
+        "total": 20.7395,
+        "spent": 9.31,
+        "deferred": 12.036,
+        "wrong": 1.604,
+        "false_empty": 0.0
+      },
+      "terminal": {
+        "loss": 18.09,
+        "expected": 18.266005709305624,
+        "total": 20.404,
+        "spent": 9.256,
+        "deferred": 11.31,
+        "wrong": 1.694,
+        "false_empty": 0.0
+      }
+    },
+    "total_minus_entropy_mean_ci95": {
+      "risk": [
+        0.156,
+        -0.10809999999999999,
+        0.39609999999999945
+      ],
+      "stop": [
+        0.0995,
+        -0.1700375,
+        0.3575374999999998
+      ],
+      "terminal": [
+        -0.236,
+        -0.3825,
+        -0.092
+      ]
+    }
+  },
+  "estimated": {
+    "means": {
+      "random": {
+        "loss": 19.498,
+        "expected": 19.707113805513487,
+        "total": 21.998,
+        "spent": 10.0,
+        "deferred": 13.298,
+        "wrong": 1.504,
+        "false_empty": 0.0
+      },
+      "coverage": {
+        "loss": 19.39,
+        "expected": 19.537003079244556,
+        "total": 21.89,
+        "spent": 10.0,
+        "deferred": 13.178,
+        "wrong": 1.514,
+        "false_empty": 0.0
+      },
+      "repeat": {
+        "loss": 18.214,
+        "expected": 18.57383613506146,
+        "total": 20.714,
+        "spent": 10.0,
+        "deferred": 11.666,
+        "wrong": 1.642,
+        "false_empty": 0.0
+      },
+      "entropy": {
+        "loss": 18.128,
+        "expected": 18.442655193762107,
+        "total": 20.628,
+        "spent": 10.0,
+        "deferred": 11.308,
+        "wrong": 1.69,
+        "false_empty": 0.0
+      },
+      "risk": {
+        "loss": 18.418,
+        "expected": 18.919523573311693,
+        "total": 20.918,
+        "spent": 10.0,
+        "deferred": 12.074,
+        "wrong": 1.582,
+        "false_empty": 0.0
+      },
+      "stop": {
+        "loss": 18.588,
+        "expected": 19.01515139012753,
+        "total": 20.9465,
+        "spent": 9.434,
+        "deferred": 12.192,
+        "wrong": 1.592,
+        "false_empty": 0.0
+      },
+      "terminal": {
+        "loss": 18.088,
+        "expected": 18.48245614421415,
+        "total": 20.395,
+        "spent": 9.228,
+        "deferred": 11.328,
+        "wrong": 1.686,
+        "false_empty": 0.0
+      }
+    },
+    "total_minus_entropy_mean_ci95": {
+      "risk": [
+        0.29,
+        0.002,
+        0.572
+      ],
+      "stop": [
+        0.3185,
+        0.03,
+        0.6160249999999998
+      ],
+      "terminal": [
+        -0.233,
+        -0.380525,
+        -0.0799625000000002
+      ]
+    }
+  },
+  "seed": 8000,
+  "scenes": 500,
+  "budget": 10,
+  "price": 0.25,
+  "numpy": "2.2.4"
+}
