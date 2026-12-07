@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 from pathlib import Path
+from .novice import render
 
 
 def build(experiment, out, campus=None, external=None):
@@ -12,6 +13,7 @@ def build(experiment, out, campus=None, external=None):
     if exp.get("schema") != 1 or not isinstance(exp["rows"], list):
         raise ValueError("Expected a geometry project")
     fresh = exp.get("mode") == "inference"
+    exp["novice"] = render()
     if external and not fresh:
         exp["external"] = [
             json.loads((external / f"building-{i}.json").read_text(encoding="utf8"))

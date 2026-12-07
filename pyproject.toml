@@ -20,4 +20,4 @@ facade-survey = "facade.__main__:main"
 packages = ["facade"]
 
 [tool.setuptools.package-data]
-facade = ["viewer.html", "workbench.html"]
+facade = ["viewer.html", "workbench.html", "novice.html", "novice-bank.json"]
