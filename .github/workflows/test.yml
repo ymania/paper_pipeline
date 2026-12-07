@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m pip install ".[bim,vision]"
+      - run: python -m pip install ".[bim,vision,geometry]"
       - run: python -m unittest discover -s tests
       - run: facade-survey benchmark output/test --scenes 5 --ifc
       - run: python -m facade.audit output/fixed.json --scenes 5

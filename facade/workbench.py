@@ -1,0 +1,56 @@
+"""Build a portable, offline facade review workbench from a completed experiment."""
+
+import argparse
+import base64
+import hashlib
+import json
+from pathlib import Path
+
+
+def build(experiment, out, campus=None):
+    exp = json.loads(experiment.read_text(encoding="utf-8-sig"))
+    if exp.get("schema") != 1 or not isinstance(exp["rows"], list):
+        raise ValueError("Expected a geometry project")
+    fresh = exp.get("mode") == "inference"
+    files = {
+        ("model.json" if fresh else "experiment.json"): experiment,
+        "facade.obj": experiment.with_name("facade.obj" if fresh else "robust.obj"),
+    }
+    if not fresh:
+        from .geo_stress import stress
+
+        exp["stress"] = stress(exp)
+    if experiment.with_name("facade.ifc").is_file():
+        files["facade.ifc"] = experiment.with_name("facade.ifc")
+    if campus:
+        files.update(
+            {
+                "campus.html": campus / "viewer.html",
+                "review.ifc": campus / "review.ifc",
+                "texture.jpg": campus / "texture.jpg",
+            }
+        )
+    payload = dict(
+        exp=exp,
+        project=hashlib.sha256(experiment.read_bytes()).hexdigest(),
+        files={
+            key: base64.b64encode(path.read_bytes()).decode("ascii")
+            for key, path in files.items()
+        },
+    )
+    template = Path(__file__).with_name("workbench.html").read_text(encoding="utf8")
+    out.write_text(
+        template.replace(
+            "/*DATA*/null",
+            json.dumps(payload, ensure_ascii=True).replace("<", "\\u003c"),
+        ),
+        encoding="utf8",
+    )
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    for key in ("experiment", "out"):
+        p.add_argument(key, type=Path)
+    p.add_argument("--campus", type=Path, help="Review directory from facade.reconcile")
+    build(**vars(p.parse_args()))

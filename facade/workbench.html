@@ -1,0 +1,74 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>立面几何工作台</title>
+<style>
+:root{font:14px "Segoe UI","Microsoft YaHei",sans-serif;color:#132d35;background:#f2f4ed;--line:#cdd6cf;--ink:#163b3a;--mint:#acdebd}*{box-sizing:border-box}body{margin:0}header{background:var(--ink);color:white;padding:15px 3vw;display:flex;align-items:center;gap:20px;flex-wrap:wrap}h1{font-size:21px;margin:0;font-weight:650}header span{color:#bfd5c8;font:12px Consolas,monospace;letter-spacing:.08em}nav{margin-left:auto;display:flex;gap:4px}button,select,input,textarea{font:inherit}button,select{border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink);padding:8px 12px;cursor:pointer}button:hover{border-color:#437c66}button:focus-visible,select:focus-visible{outline:3px solid #eeb65d}nav button{color:#d4e5dc;background:transparent;border-color:transparent}nav button.on{background:var(--mint);color:#132d35}main{max-width:1550px;padding:20px 3vw;margin:auto}h2{font-size:20px}h3{font-size:15px}p{line-height:1.6}#geometry{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}.card,aside{background:white;border:1px solid var(--line);border-radius:8px;overflow:hidden}.bar{padding:12px 16px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}.bar strong{margin-right:auto}.scene{position:relative;background:#182d32}canvas{width:100%;height:clamp(380px,58vh,760px);display:block;touch-action:none;cursor:grab}.scene small{position:absolute;bottom:10px;left:14px;color:#d0dfdc;pointer-events:none}.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}.stats div{padding:12px 17px;border-right:1px solid var(--line)}.stats b{font:600 23px Consolas,monospace;display:block}.muted,small{color:#536f71;font-size:12px}aside{padding:16px}aside label,aside select,aside textarea{display:block;width:100%;margin:8px 0}aside textarea{padding:8px;height:59px;border:1px solid var(--line);border-radius:5px}.tag{font:12px Consolas,monospace;color:#417762}.list{overflow:auto;max-height:220px;border-top:1px solid var(--line)}.list button{display:flex;border:0;border-bottom:1px solid #edf1eb;border-radius:0;justify-content:space-between;width:100%}.list .on{background:#d7eadd}.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pad{padding:18px}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:10px 7px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th{font-size:12px;color:#48666a}iframe{height:72vh;width:100%;border:0}.files{display:flex;flex-wrap:wrap;gap:8px}.files button{margin:2px 0}section[hidden]{display:none!important}.amber{color:#9b5218}#message{min-height:18px}footer{padding:12px 3vw;color:#526a6b;font-size:12px} .slab{margin-bottom:16px}
+@media(max-width:800px){#geometry,.cols{grid-template-columns:1fr}main{padding:12px}nav{margin-left:0}canvas{height:49vh}.stats div{padding:10px}.stats b{font-size:19px}aside{padding:12px}.list{max-height:160px}}
+</style><header><h1>立面几何工作台</h1><span>AutoBIM / Geometry</span><nav><button data-tab="geometry" class="on">几何模型</button><button data-tab="campus">校园影像</button><button data-tab="lab">实验对照</button><button data-tab="files">成果导出</button></nav></header><main>
+<section id="geometry"><div class="card"><div class="bar"><strong>Gold Coast · 立面 23</strong><select id="method" aria-label="模型方法"><option value="repeat">窗列校正</option><option value="median_cal">边界校正</option><option value="median">扫描线中位数</option><option value="baseline_cal">外接框加校正</option><option value="baseline">原始外接框</option></select><label><input type="checkbox" id="compare" checked>原版轮廓</label><label><input type="checkbox" id="truth">参考轮廓</label><button id="home">复位</button></div><div class="scene"><canvas id="model" aria-label="三维立面几何"></canvas><small>拖动旋转 · 滚轮缩放 · 点选窗构件　｜　橙线 原版　白线 参考</small></div><div class="stats"><div><small>测试窗边界 MAE</small><b id="mae"></b></div><div><small>测试窗面域 IoU</small><b id="iou"></b></div><div><small>文件至 OBJ 耗时比</small><b id="ratio"></b></div></div></div>
+<aside><span class="tag">窗构件复核</span><h2 id="component"></h2><p id="dims"></p><label>复核状态<select id="status"><option>待复核</option><option>已核实</option><option>需补测</option></select></label><label>备注<textarea id="memo" placeholder="记录图纸编号或待核尺寸"></textarea></label><div id="message" class="muted" aria-live="polite"></div><label>构件范围<select id="filter"><option value="all">全部格位</option><option value="test">测试窗</option><option value="cal">校准窗</option><option value="todo">待复核</option></select></label><div id="rows" class="list"></div></aside></section>
+<section hidden id="campus" class="card"><div class="bar"><strong>校园航拍 · IFC 对照</strong><span class="muted">影像与 IFC 表面几何，尺度未经实测。校园记录在该视图内导出。</span></div><iframe title="校园 IFC 模型与照片对照" id="campusFrame" sandbox="allow-scripts allow-downloads"></iframe></section>
+<section hidden id="lab"><div class="cols"><article class="card pad"><h2>几何误差</h2><p id="protocol"></p><table><thead><tr><th>方法</th><th>边界 MAE</th><th>面域 IoU</th><th>面积 MAE</th></tr></thead><tbody id="metrics"></tbody></table><p class="muted">长度和面积使用源数据坐标单位及其平方。指标在墙面二维坐标中计算。实例配对以 IoU ≥ 0.5 为门槛。</p></article><article class="card pad"><h2>耗时实验</h2><table><thead><tr><th>范围</th><th>原版 ms</th><th>新版 ms</th><th>耗时比</th></tr></thead><tbody id="times"></tbody></table><p id="timing"></p><p class="muted">文件至 OBJ 包含点云解压、投影、分类投票、窗框拟合、已学参数的应用和模型写出。校准参数离线学习。两种方法使用同一载入内存的墙面坐标系。</p></article></div><article class="card pad" style="margin-top:16px"><h3>适用范围</h3><p>该楼窗列高度重复。下部已核尺寸提供了窗列位置，偏离模板过大的候选保留自身估计。相近但真实改动过的窗仍有被误校正的风险。公开点云标签与参考几何同源，独立建筑与实际测量可进一步检验结论。</p></article></section>
+<section hidden id="files" class="card pad"><h2>模型和实验文件</h2><div id="downloads" class="files"></div><p class="muted">OBJ 为实开孔的单立面表面模型。校园 IFC 与 texture.jpg 放在同一目录。导出的实验 JSON 包含窗边坐标、各次计时和输入文件摘要。</p><h3>Gold Coast 复核记录</h3><div class="files"><button id="jsonOut">导出复核 JSON</button><button id="csvOut">导出清单 CSV</button><button id="restore">恢复复核记录</button><input id="import" type="file" accept=".json" hidden></div><p id="importMsg" aria-live="polite"></p></section></main><footer>GT-LOD3 Benchmark · Gold Coast Building 1　/　校园案例单独采集　/　离线运行</footer>
+<script>
+const pkg=/*DATA*/null, e=pkg.exp, $=id=>document.getElementById(id);
+const fresh=e.mode==="inference";
+const median=v=>{const a=[...v].sort((x,y)=>x-y),i=a.length>>1;return a.length%2?a[i]:(a[i-1]+a[i])/2};
+const names={baseline:'原始外接框',baseline_cal:'外接框加校正',median:'扫描线中位数',median_cal:'边界校正',repeat:'窗列校正'};
+const labels={legacy:'原版',robust:'新版'}, scopes={fit:'投票至拟合',in_memory:'内存点云至边界',file_to_obj:'文件至 OBJ'};
+const fileBytes=k=>Uint8Array.from(atob(pkg.files[k]),c=>c.charCodeAt(0));
+const byId=new Map(e.rows.map(r=>[r.id,r])),key='autobim-review-'+pkg.project, states=['待复核','已核实','需补测'];
+let notes={},selected=(e.rows.find(r=>r.split==='test')||e.rows[0])?.id,rot=-.37,tilt=.14,zoom=1,polys=[],drag=null,storageOK=true;
+function checked(n){if(!n||typeof n!=='object'||Array.isArray(n))throw Error();for(const [id,o] of Object.entries(n)){if(!byId.has(id)||!o||!states.includes(o.status)||typeof o.memo!=='string'||o.memo.length>5000)throw Error()}return n}
+try{notes=checked(JSON.parse(localStorage.getItem(key)||'{}'))}catch{notes={};storageOK=false}
+const note=id=>notes[id]||{status:'待复核',memo:''};
+function store(){notes[selected]={status:$('status').value,memo:$('memo').value};try{localStorage.setItem(key,JSON.stringify(notes));storageOK=true}catch{storageOK=false}
+$('message').textContent=storageOK?'已保存到当前浏览器':'请导出 JSON 保存本次记录';list()}
+$('memo').maxLength=5000;$('memo').oninput=store;$('status').onchange=store;
+function list(){const f=$('filter').value,L=$('rows');L.replaceChildren();
+for(const r of e.rows.filter(r=>f==='all'||f===r.split||(f==='todo'&&note(r.id).status==='待复核'))){let b=document.createElement('button');b.textContent=r.id+'　'+(fresh?'待核':r.split==='test'?'测试':'校准')+'　'+note(r.id).status;b.className=r.id===selected?'on':'';b.onclick=()=>choose(r.id);L.append(b)}}
+function choose(id){selected=id;const r=byId.get(id),m=$('method').value,b=r[m];$('component').textContent=id+' · '+(fresh?'识别候选':r.split==='test'?'测试窗':'校准窗');$('dims').textContent='宽 '+(b[2]-b[0]).toFixed(3)+'　高 '+(b[3]-b[1]).toFixed(3)+'　（数据单位）';$('status').value=note(id).status;$('memo').value=note(id).memo;$('message').textContent=storageOK?'复核记录保存在当前浏览器':'请导出 JSON 保存记录';list();draw()}
+$('filter').onchange=list;
+const canvas=$('model'),ctx=canvas.getContext('2d');
+function draw(){if($('geometry').hidden)return;const W=canvas.clientWidth,H=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);canvas.width=W*dpr;canvas.height=H*dpr;ctx.scale(dpr,dpr);
+const [w,h]=e.extent,scale=Math.min(W/(w*1.46),H/(h*1.2))*zoom;
+function xy(x,z,d=0){x-=w/2;z-=h/2;return [W*.5+(x*Math.cos(rot)+d*Math.sin(rot))*scale,H*.5-(z*Math.cos(tilt)+(d*Math.cos(rot)-x*Math.sin(rot))*Math.sin(tilt))*scale]}
+function path(p,fill,stroke,width=1){ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke()}}
+function rect(b,d){return [[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]].map(([x,z])=>xy(x,z,d))}
+ctx.fillStyle='#1c3035';ctx.fillRect(0,0,W,H);ctx.lineWidth=1;ctx.strokeStyle='#263c40';for(let i=0;i<W;i+=32){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke()}for(let i=0;i<H;i+=32){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(W,i);ctx.stroke()}
+const all=[0,0,w,h],m=$('method').value;path([xy(w,0,-.72),xy(w,h,-.72),xy(w,h,0),xy(w,0,0)],'#818980','#b5bba5');path([xy(0,h,-.72),xy(w,h,-.72),xy(w,h,0),xy(0,h,0)],'#dde0d1','#dde0d1');path(rect(all,0),'#c4c3ab','#e3e1ca');polys=[];
+for(const r of e.rows){const active=r.id===selected,b=r[m],p=rect(b,0);path(p,active?'#f9c56b':'#47867d',active?'#ffdd97':'#1d5351',active?2:1);
+if(!fresh&&$('compare').checked){ctx.setLineDash([3,2]);path(rect(r.baseline,0),null,'#ef9e56');ctx.setLineDash([])}
+if(!fresh&&$('truth').checked)path(r.outline.map(([x,z])=>xy(x,z)),null,'#fff',1.3);
+if(active){const [x,y]=p[3];ctx.fillStyle='#112b2c';ctx.font='bold 12px Consolas';ctx.fillText(r.id,x+3,y+13)}polys.push([r.id,p])}
+if(fresh)return;
+$('mae').textContent=e.metrics[m].edge_mae.toFixed(3);$('iou').textContent=e.metrics[m].iou.toFixed(3);$('ratio').textContent=(100*median(e.seconds.file_to_obj.robust)/median(e.seconds.file_to_obj.legacy)).toFixed(1)+'%'}
+canvas.onpointerdown=ev=>{canvas.setPointerCapture(ev.pointerId);drag={x:ev.clientX,y:ev.clientY,r:rot,t:tilt}};
+canvas.onpointermove=ev=>{if(drag){rot=Math.max(-1.35,Math.min(1.35,drag.r+(ev.clientX-drag.x)*.006));tilt=Math.max(-.7,Math.min(.7,drag.t+(ev.clientY-drag.y)*.005));draw()}};
+canvas.onpointercancel=()=>drag=null;
+canvas.onpointerup=ev=>{if(drag&&Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)<5){const rect=canvas.getBoundingClientRect(),x=ev.clientX-rect.left,y=ev.clientY-rect.top;for(const [id,p] of polys){let hit=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)hit=!hit}if(hit){choose(id);break}}}drag=null};
+canvas.onwheel=ev=>{ev.preventDefault();zoom=Math.min(4,Math.max(.5,zoom*Math.exp(-ev.deltaY*.0015)));draw()};
+$('home').onclick=()=>{rot=-.37;tilt=.14;zoom=1;draw()};$('compare').onchange=$('truth').onchange=draw;$('method').onchange=()=>choose(selected);window.onresize=draw;
+function tr(body,cells){const row=document.createElement('tr');for(const c of cells){let td=document.createElement('td');td.textContent=c;row.append(td)}body.append(row)}
+if(!fresh){
+for(const [k,m] of Object.entries(e.metrics))tr($('metrics'),[names[k],m.edge_mae.toFixed(3),m.iou.toFixed(3),m.area_mae.toFixed(3)]);
+for(const [k,s] of Object.entries(e.seconds)){const a=median(s.legacy),b=median(s.robust);tr($('times'),[scopes[k],(1000*a).toFixed(1),(1000*b).toFixed(1),(100*b/a).toFixed(1)+'%'])}
+$('protocol').textContent='校准窗 '+e.cal+' 扇，测试窗 '+e.test+' 扇。比较同一栋楼不同高度上的边界误差。';
+$('timing').textContent='每种方法预热一次，交替运行 '+e.seconds.fit.legacy.length+' 轮，表内取中位数。';
+const v=e.stress.find(r=>r.right_edge_shift===.5);const el=document.createElement('p');el.textContent='边界扰动实验中，当真实右边缘与观测同时外移 0.5 单位，局部校正的右边误差为 '+v.local_mae.toFixed(3)+'，窗列校正为 '+v.template_mae.toFixed(3)+'。此为人工改动的输入，需用改造前后实测验证。';$('lab').lastElementChild.append(el);
+}else{
+document.querySelector('#geometry .bar strong').textContent=e.name;
+document.querySelector('.stats').style.display='none';
+for(const id of ['compare','truth'])$(id).parentElement.hidden=true;
+$('method').replaceChildren(new Option('本次拟合','repeat'));
+$('filter').replaceChildren(new Option('全部候选','all'),new Option('待复核','todo'));
+document.querySelector('.scene small').textContent='拖动旋转 · 滚轮缩放 · 点选窗构件';
+document.querySelector('footer').textContent='本地项目 / 数据坐标单位';
+document.querySelector('[data-tab=lab]').hidden=true;
+}
+function download(name,data,mime){const u=URL.createObjectURL(new Blob([data],{type:mime}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+for(const [k,t] of Object.entries({'facade.ifc':'窗洞实体 IFC','facade.obj':'窗洞几何 OBJ','review.ifc':'校园 IFC','texture.jpg':'IFC 贴图','model.json':'拟合模型 JSON','experiment.json':'原始实验 JSON'})){if(pkg.files[k]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>download(k,fileBytes(k),'application/octet-stream');$('downloads').append(b)}}
+$('jsonOut').onclick=()=>download('复核记录.json',JSON.stringify({project:pkg.project,notes},null,2),'application/json');
+$('csvOut').onclick=()=>{const esc=v=>'"'+String(v).replace(/"/g,'""')+'"';const lines=[['编号','集合','方法','宽','高','状态','备注'],...e.rows.map(r=>{const m=$('method').value,b=r[m],n=note(r.id);return [r.id,r.split,m,b[2]-b[0],b[3]-b[1],n.status,(/^\s*[=+@-]/.test(n.memo)?"'":'')+n.memo]})];download('窗清单.csv','\ufeff'+lines.map(v=>v.map(esc).join(',')).join('\r\n'),'text/csv')};
+$('restore').onclick=()=>$('import').click();$('import').onchange=async ev=>{try{const v=JSON.parse(await ev.target.files[0].text());if(v.project!==pkg.project)throw Error();notes={...notes,...checked(v.notes)};choose(selected);store();$('importMsg').textContent='复核记录已恢复。'}catch{$('importMsg').textContent='恢复失败，请核对项目与文件格式。'}ev.target.value=''};
+for(const b of document.querySelectorAll('[data-tab]')){if(b.dataset.tab==='campus'&&!pkg.files['campus.html']){b.hidden=true;continue}b.onclick=()=>{for(const t of document.querySelectorAll('[data-tab]')){const on=t===b;$(t.dataset.tab).hidden=!on;t.classList.toggle('on',on)}if(b.dataset.tab==='campus'&&!$('campusFrame').srcdoc)$('campusFrame').srcdoc=new TextDecoder().decode(fileBytes('campus.html'));draw()}}
+if(selected)choose(selected);else{$('component').textContent='未发现候选窗';$('memo').disabled=$('status').disabled=true;draw()}
+</script></html>

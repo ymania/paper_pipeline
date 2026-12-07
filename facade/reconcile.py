@@ -53,6 +53,7 @@ def reconcile(
     context = []
     windows = []
     rows = []
+    mask_areas = np.count_nonzero(masks, axis=(1, 2))
     for obj in f.by_type("IfcElement"):
         (rep,) = obj.Representation.Representations
         (item,) = rep.Items
@@ -73,13 +74,15 @@ def reconcile(
         draw = ImageDraw.Draw(raster)
         for polygon in tri * [w, h]:
             draw.polygon([tuple(v) for v in polygon], fill=1)
-        existing = np.asarray(raster, dtype=bool)
-        rows.append(
-            [
-                (mask & existing).sum() / max(1, (mask | existing).sum())
-                for mask in masks
-            ]
-        )
+        bounds = raster.getbbox()
+        if bounds is None:
+            rows.append([0.0] * k)
+        else:
+            x0, y0, x1, y1 = bounds
+            existing = np.asarray(raster.crop(bounds), dtype=bool)
+            intersect = np.count_nonzero(masks[:, y0:y1, x0:x1] & existing, axis=(1, 2))
+            union = mask_areas + np.count_nonzero(existing) - intersect
+            rows.append((intersect / np.maximum(union, 1)).tolist())
         windows.append(obj)
     if not windows:
         raise ValueError("Expected existing IFC windows")
@@ -155,7 +158,7 @@ def reconcile(
             stroke_width=2,
             stroke_fill="#703315",
         )
-    picture.save(out / "review.png")
+    picture.save(out / "review.png", compress_level=1)
 
     def encode(pic):
         buf = io.BytesIO()
