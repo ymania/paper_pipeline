@@ -14,6 +14,7 @@ from shapely.ops import unary_union
 
 from .geometry import calibrate, corrected, fit, read_geometry, window_pixels
 from .geo_eval import references
+from .refinement import fuse
 
 PIXEL = 0.25
 DEPTH = 2.5
@@ -139,6 +140,9 @@ def evaluate(data, source, bid):
         for method, bs in [(name, b), (name + "_source", corrected(b, bias, ext))]:
             metrics[method] = score(bs, ref, poly)
             coords[method] = bs.tolist()
+    fused = fuse(np.asarray(coords['baseline_source']), np.asarray(coords['median_source']))
+    metrics['fusion_source'] = score(fused, ref, poly)
+    coords['fusion_source'] = fused.tolist()
     return dict(
         building=bid,
         wall=list(key),

@@ -1,4 +1,10 @@
-# 既有建筑立面窗清单复核
+# AutoBIM Studio · AutoBIM-Scenes
+
+**研究主线：从多视角原始影像恢复可追溯、可编辑的参数化建筑。** 保留既有窗洞、几何审计与构件验证模块；人工布局只用于合成研究，外部参考模型不输入实景求解器。
+
+[研究总纲与十项缺口](scenes/README.md) · [架构图](scenes/architecture.svg) · [开发进度与运行方法](scenes/PROGRESS.md) · [照片重建入口](scenes/reconstruct.py)
+
+## 既有建筑立面窗清单复核
 
 **几何工作台**支持从已标注 LAS/LAZ 和矩形墙面生成可复核的窗模型。安装 `python -m pip install ".[geometry,bim,vision]"` 后运行 `python -m facade.desktop`。[几何研究、实验结果与工作台说明](docs/GEOMETRY.md)
 
