@@ -25,10 +25,13 @@ def main():
         return {f.name for f in d.iterdir() if f.is_file() and f.suffix.lower() in {'.jpg','.jpeg','.png','.tif','.tiff'}}
     raw={n for n in names(a.photos) if n.startswith(a.prefix)}
     if a.range: raw={n for n in raw if n.startswith('PTSC_') and a.range[0]<=int(n.split('_')[1])<=a.range[1]}
-    working=names(a.work)
+    copies=[x for x in a.work.rglob('*') if x.is_file() and x.suffix.lower() in {'.jpg','.jpeg','.png','.tif','.tiff'}]
+    paths={x.name:x for x in copies}
+    require(len(paths)==len(copies),'Ambiguous working filenames')
+    working=set(paths)
     require(raw and raw==working,f'Original/working names differ: {raw^working}')
     rec=pc.Reconstruction(a.model)
-    images={im.name:im for im in rec.images.values() if im.has_pose}
+    images={Path(im.name).name:im for im in rec.images.values() if im.has_pose}
     require(len(images)==rec.num_reg_images() and images.keys()<=raw,'Duplicate or unrecognised image names in COLMAP')
     missed=sorted(raw-images.keys())
     require(not missed or a.allow_unregistered,f'No poses: {missed}')
@@ -37,7 +40,7 @@ def main():
         require(len(expected)==len(raw) and names(a.masks)==expected,'Mask names differ')
     cams=[];photos=[];observations=[]
     for name in sorted(raw):
-        src=a.photos/name;wrk=a.work/name
+        src=a.photos/name;wrk=paths[name]
         with Image.open(src) as im:
             osize=im.size
             if a.thumbnail:
@@ -60,7 +63,7 @@ def main():
         require(size==(cam.width,cam.height),'Camera dimensions differ: '+name)
         pose=im.cam_from_world()
         R=np.asarray(pose.rotation.matrix());t=np.asarray(pose.translation)
-        cams.append(dict(name=name,image_id=im.image_id,camera_id=im.camera_id,width=cam.width,height=cam.height,
+        cams.append(dict(name=name,calibration_folder=wrk.parent.name,image_id=im.image_id,camera_id=im.camera_id,width=cam.width,height=cam.height,
           model=cam.model.name,params=cam.params.tolist(),R=R.tolist(),t=t.tolist(),center=(-R.T@t).tolist()))
         for pt in im.points2D:
             if not pt.has_point3D():continue

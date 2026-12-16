@@ -4,6 +4,10 @@
 
 [研究总纲与十项缺口](scenes/README.md) · [架构图](scenes/architecture.svg) · [开发进度与运行方法](scenes/PROGRESS.md) · [照片重建入口](scenes/reconstruct.py)
 
+### 新增 · 参数化合成实验
+
+[0.2 立面观测与恢复](scenes/METHODS-02.md) · [0.3 多视角公寓生成与测试](scenes/PROGRESS.md) · [多相机分组](scenes/calibration.py)
+
 ## 既有建筑立面窗清单复核
 
 **几何工作台**支持从已标注 LAS/LAZ 和矩形墙面生成可复核的窗模型。安装 `python -m pip install ".[geometry,bim,vision]"` 后运行 `python -m facade.desktop`。[几何研究、实验结果与工作台说明](docs/GEOMETRY.md)
