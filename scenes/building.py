@@ -17,6 +17,7 @@ def build(p):
         raise ValueError('Invalid bay, storey or window clearance')
     W,D=A*b,B*b
     items=[]
+    overrides=dict(p.get("window_widths",{}))
     def item(kind,host=0,**attrs):
         q=dict(id=len(items)+1,kind=kind,host=host,boxes=[],**attrs)
         items.append(q)
@@ -48,14 +49,16 @@ def build(p):
                 entry=i==0 and side==0 and j==A//2
                 balcony=i>0 and side==0 and j in (0,count-1)
                 door=entry or balcony
-                width=1.5 if door else w
+                slot=f"L{i}-S{side}-B{j}"
+                width=1.5 if door else overrides.pop(slot,w)
+                if not .6<width<b-.45:raise ValueError('Invalid width at '+slot)
                 l=(j+.5)*b-width/2;r=l+width
                 low=0 if door else z;high=2.35 if door else z+t
                 part(wall,'wall',left,0,0,l,.2,h-.18)
                 if low:part(wall,'wall',l,0,0,r,.2,low)
                 part(wall,'wall',l,0,high,r,.2,h-.18)
                 left=r
-                opening=item('door' if door else 'window',wall['id'],bay=j,width=width,height=high-low,sill=low)
+                opening=item('door' if door else 'window',wall['id'],slot=slot,bay=j,width=width,height=high-low,sill=low)
                 part(opening,'door' if entry else 'glass',l,.08,low,r,.12,high)
                 for a in (l,(r+l)/2-.035,r-.07):
                     part(opening,'frame',a,.03,low,a+.07,.08,high)
@@ -78,6 +81,7 @@ def build(p):
     box(roof,'roof',-.35,-.35,H,W+.35,D+.35,H+.27)
     box(roof,'band',W*.34,D*.3,H+.27,W*.66,D*.7,H+2.1)
     box(roof,'roof',W*.33,D*.29,H+2.1,W*.67,D*.71,H+2.28)
+    if overrides:raise ValueError("Unknown or non-window slots: "+str(list(overrides)))
     return items
 
 def faces(items):
