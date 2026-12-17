@@ -1,4 +1,18 @@
-# AutoBIM Studio · AutoBIM-Scenes
+# AutoBIM Studio
+
+从照片到 IFC 的研究管线，以及独立的参数化建模工具。原有七步流程仍从 run_pipeline.py 启动。
+
+## 三个入口
+
+| 任务 | 输入 → 输出 | 入口 |
+| --- | --- | --- |
+| 影像重建 | 多视图照片 → 语义点云 → IFC | 下方论文复现管道 |
+| 规则建模 | 人工核定尺寸 → .block → 三角网格 → Revit DirectShape | [AutoBlocks Studio](autoblocks/README.md) |
+| 照片参数反演 | 局部影像量测 → 支承约束 → 原生 RVT | [Studio](docs/STUDIO-27.md) |
+
+前两条路径以人工复核的尺寸连接。照片重建坐标需要先定标，不能直接将稀疏点云当作米制尺寸。代码块示例不是现场测量结果。高斯外观和联合查看器仍属独立实验，本次发布不包含原始影像和工程数据。
+
+## AutoBIM-Scenes
 
 [照片到原生 RVT：源码、安装与运行](docs/STUDIO-27.md) · [Python 引擎](studio/) · [Revit 工程](revit/)
 

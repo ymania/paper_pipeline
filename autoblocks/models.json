@@ -1,0 +1,6 @@
+{
+ "building":{"floors":3,"floor_height":1.25,"width":5.2,"depth":3.4,"roof_rise":1.1,"bays":4},
+ "statue":{"height":5.0,"shoulders":1.62,"hem":1.44,"plinth":0.65},
+ "road2":{"height":3.9,"head_width":1.05,"shoulders":2.1,"plinth":1.9},
+ "sculpture2":{"height":5.4,"bend":0.85,"radius":0.28,"gap":1.6}
+}
