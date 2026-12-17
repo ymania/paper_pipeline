@@ -24,7 +24,7 @@ try {
   Set-Content "$out/family.tsv" $FamilyTemplate -Encoding UTF8
   & "$out/Launch.ps1" -Revit $Revit -Template $Template
   $check=(Get-Item "$out/Check-*").FullName
-  foreach($module in "studio.audit_types","studio.audit_motion"){
+  foreach($module in "studio.audit_types","studio.audit_motion","studio.audit_span"){
    & $Python -m $module $check
    if($LASTEXITCODE){throw "Failed $module"}
   }

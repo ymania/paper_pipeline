@@ -54,6 +54,6 @@ try {
  $_.Exception.ToString() | Out-File "$dest\launcher-error.txt"
  throw
 } finally {
- $logs=Get-ChildItem -LiteralPath $dest -File | Where-Object {$_.Name -in @('compile.txt','audit.txt','readback.tsv','motion.tsv','edits.tsv','result.txt','launcher-error.txt')}
+ $logs=Get-ChildItem -LiteralPath $dest -File | Where-Object {$_.Name -in @('compile.txt','audit.txt','readback.tsv','motion.tsv','span.tsv','edits.tsv','result.txt','launcher-error.txt')}
  if($logs){Compress-Archive -LiteralPath $logs.FullName -DestinationPath "$dest\Diagnostics.zip"}
 }

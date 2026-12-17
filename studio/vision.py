@@ -138,6 +138,8 @@ def main():
             lines.extend(engine.compile_scene(item['config'],item['trial_m']))
     finally:
         (args.output/'evidence.json').write_text(json.dumps(results,indent=2,allow_nan=False))
+    from .grid import spans
+    (args.output/'grid.tsv').write_text('\n'.join(spans(lines)))
     from . import topology as support
     (args.output/'links.tsv').write_text(support.emit(lines))
     (args.output/'program.tsv').write_text('\n'.join(lines))
