@@ -1,0 +1,4 @@
+[
+ {"scene":"Yuhuang","method":"eaves","archive":"yuhuang-pavilion","anchor":"DJI_20241125100856_0229_D.JPG","center":1020,"widen_downward":true,"bands":[360,448,548],"roi":[690,280,1370,590],"assumed_m_per_px":0.03},
+ {"scene":"Selimiye","method":"dome","archive":"selimiye-mosque-and-selimiye-arasta-bazaar","anchor":"DJI_20250107175043_0083_D.JPG","center":[940,620],"radius":[292,350],"roi":[575,250,1310,980],"assumed_m_per_px":0.05}
+]

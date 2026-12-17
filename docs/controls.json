@@ -1,0 +1,145 @@
+{
+  "seed": 12000,
+  "scenes": 500,
+  "temperature": 2.8,
+  "shrink": 0.17,
+  "bias": 0.13534007352941163,
+  "results": {
+    "6": {
+      "independent": {
+        "loss": 4.628,
+        "errors": 0.836,
+        "latent_minus_method_ci95": [
+          -2.2401000000000004,
+          -1.3757000000000015
+        ]
+      },
+      "temperature": {
+        "loss": 4.308,
+        "errors": 0.818,
+        "latent_minus_method_ci95": [
+          -1.9,
+          -1.084
+        ]
+      },
+      "shrink": {
+        "loss": 2.856,
+        "errors": 0.672,
+        "latent_minus_method_ci95": [
+          -0.172,
+          0.132
+        ]
+      },
+      "latent": {
+        "loss": 2.836,
+        "errors": 0.674,
+        "latent_minus_method_ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "12": {
+      "independent": {
+        "loss": 9.772,
+        "errors": 1.756,
+        "latent_minus_method_ci95": [
+          -3.8482,
+          -2.592
+        ]
+      },
+      "temperature": {
+        "loss": 9.084,
+        "errors": 1.698,
+        "latent_minus_method_ci95": [
+          -3.1001000000000003,
+          -1.9519000000000004
+        ]
+      },
+      "shrink": {
+        "loss": 6.716,
+        "errors": 1.544,
+        "latent_minus_method_ci95": [
+          -0.416,
+          0.1
+        ]
+      },
+      "latent": {
+        "loss": 6.556,
+        "errors": 1.53,
+        "latent_minus_method_ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "18": {
+      "independent": {
+        "loss": 14.492,
+        "errors": 2.634,
+        "latent_minus_method_ci95": [
+          -1.824,
+          -0.884
+        ]
+      },
+      "temperature": {
+        "loss": 14.36,
+        "errors": 2.696,
+        "latent_minus_method_ci95": [
+          -1.648,
+          -0.7838000000000012
+        ]
+      },
+      "shrink": {
+        "loss": 13.556,
+        "errors": 2.664,
+        "latent_minus_method_ci95": [
+          -0.8721,
+          0.032
+        ]
+      },
+      "latent": {
+        "loss": 13.144,
+        "errors": 2.596,
+        "latent_minus_method_ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "24": {
+      "independent": {
+        "loss": 24.112,
+        "errors": 4.328,
+        "latent_minus_method_ci95": [
+          -0.104,
+          0.196
+        ]
+      },
+      "temperature": {
+        "loss": 24.404,
+        "errors": 4.542,
+        "latent_minus_method_ci95": [
+          -0.552,
+          0.048099999999999456
+        ]
+      },
+      "shrink": {
+        "loss": 24.124,
+        "errors": 4.34,
+        "latent_minus_method_ci95": [
+          0.0,
+          0.088
+        ]
+      },
+      "latent": {
+        "loss": 24.164,
+        "errors": 4.348,
+        "latent_minus_method_ci95": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+}

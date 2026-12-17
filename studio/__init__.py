@@ -1,0 +1,1 @@
+"""AutoBIM Studio source checkout."""

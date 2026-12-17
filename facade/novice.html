@@ -1,0 +1,94 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>窗清单复核练习室</title>
+<style>
+:root{font:16px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:#17332e;background:#f2f4ef}*{box-sizing:border-box}
+body{max-width:960px;margin:auto;padding:24px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(25px,4vw,36px)}h2{font-size:21px}h3{font-size:15px;color:#45645b}
+section,details{background:white;margin:12px 0;padding:20px;border:1px solid #cfdbd2;border-radius:9px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{border:1px solid #c5d1c7;padding:14px;border-radius:6px}.card b{font-size:20px}button,input,select{font:inherit}button,select,input{padding:8px;border:1px solid #728e80;border-radius:5px;background:white}
+button{color:#174d3b;cursor:pointer}.primary{background:#225941;color:white}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}input{width:7em}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #bd7112}
+#feedback,#hint{color:#5c4011;background:#fff5db;padding:9px 13px}#feedback:empty,#hint:empty,[hidden]{display:none!important}svg{width:100%;height:165px;background:#203733;border-radius:5px}small{color:#44665b}
+@media(max-width:610px){body{padding:12px}.grid{grid-template-columns:1fr}section{padding:14px}}
+</style>
+<main><h1>窗清单复核练习室</h1>
+<section id="intro"><h2>把一扇窗交付给建模员</h2><p>你会拿到一行模型清单和一张尺寸记录。你要决定保留、修订，还是请人补测。练习 3 扇后，独立处理另外两栋楼的 6 扇窗。</p><p>尺寸记录由公开参考几何生成，单位为毫米。缺项与错号为教学情境。此页只改练习清单。</p><button id="start" class="primary">开始第一扇窗</button></section>
+<details open><summary>复核规则</summary><ol><li>先核对两个窗号，再检查宽、高是否齐全。错号或缺项时选“请求补测”。</li><li>比较同一扇窗的宽和高。有一项相差超过 30 mm 就选“修订尺寸”，并录入记录上的两项尺寸。</li><li>两项相差均不超过 30 mm 时选“保留清单”。30 mm 是本练习的判据。</li></ol></details>
+<section id="task" hidden><small id="progress"></small><h2 id="name"></h2><div class="grid"><div class="card"><h3>模型清单</h3><b id="modelID"></b><p id="modelDims"></p><svg viewBox="0 0 360 160" role="img" aria-label="模型窗形示意，尺寸见上方文字"><rect id="rect" fill="#8ec7af" stroke="white" stroke-width="2"/></svg></div><div class="card"><h3>尺寸记录 · 教学用</h3><b id="recordID"></b><p id="recordDims"></p><small>宽是左右边之间的距离，高是上下边之间的距离。</small></div></div>
+<p id="hint"></p><form id="form"><p><label>处理动作 <select id="action" required><option value="">请选择</option><option value="keep">保留清单</option><option value="revise">修订尺寸</option><option value="defer">请求补测</option></select></label></p>
+<p id="inputs" hidden><label>修订宽 mm <input id="width" type="number" min="1" step="1"></label> <label>修订高 mm <input id="height" type="number" min="1" step="1"></label></p><button class="primary" id="submit">提交本窗</button></form>
+<p id="feedback" role="status"></p><button id="next" hidden>下一扇</button></section>
+<section id="done" hidden><h2>独立复核结果</h2><p id="score"></p><p id="breakdown"></p></section>
+<div class="actions"><button id="export" hidden>导出本次记录 JSON</button><button id="again" hidden>重新练习</button></div><p id="storage" role="status"></p></main>
+<script>
+'use strict';
+const bank="__NOVICE_PAYLOAD__", $=id=>document.getElementById(id), all=[...bank.practice,...bank.test];
+const labels={keep:'保留清单',revise:'修订尺寸',defer:'请求补测'};
+function decision(q){
+  if(q.id!==q.evidence_id||q.evidence.includes(null))return 'defer';
+  return q.model.some((v,i)=>Math.abs(v-q.evidence[i])>bank.tolerance)?'revise':'keep';
+}
+function mark(q,action,dims){
+  return decision(q)===action && (action!=='revise'||q.evidence.every((x,i)=>x===dims[i]));
+}
+function explanation(q){
+  if(q.id!==q.evidence_id)return '两个窗号不同，不能用另一扇窗的记录改数。应请求补测。';
+  if(q.evidence.includes(null))return '记录缺少一项尺寸，无法完成核对。应请求补测。';
+  const [w,h]=q.model.map((v,i)=>Math.abs(v-q.evidence[i]));
+  return '宽差 '+w+' mm，高差 '+h+' mm。'+(decision(q)==='keep'?'两项都在练习容差内，保留清单。':'有一项超过练习容差，应录入 '+q.evidence.join(' × ')+' mm。');
+}
+const key=bank.version+'-'+bank.arm;
+function newSession(){return {run:Array.from(crypto.getRandomValues(new Uint32Array(4)),v=>v.toString(16).padStart(8,'0')).join(''),started:false,idx:0,answers:[],elapsed:0}}
+let state=newSession(),clock=null;
+function save(){try{sessionStorage.setItem(key,JSON.stringify(state))}catch{$('storage').textContent='当前页面无法暂存。关闭前可导出进度。'}}
+try{const s=JSON.parse(sessionStorage.getItem(key));if(s&&Number.isInteger(s.idx)&&s.idx>=0&&s.idx<=all.length&&Array.isArray(s.answers)&&s.answers.length>=s.idx&&s.answers.length<=Math.min(s.idx+1,all.length)&&Number.isFinite(s.elapsed))state=s}catch{}
+function pause(){if(clock!==null){state.elapsed+=performance.now()-clock;clock=null}}
+function resume(){if(state.started&&state.idx<all.length&&state.answers.length===state.idx&&!document.hidden&&clock===null)clock=performance.now()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();save()}else resume()});
+window.addEventListener('pagehide',()=>{pause();save()});
+window.addEventListener('pageshow',resume);
+function show(){
+  const i=state.idx,done=i===all.length,practice=i<bank.practice.length;
+  $('intro').hidden=state.started;$('task').hidden=!state.started||done;$('done').hidden=!done;
+  $('export').hidden=!state.started;$('again').hidden=!done;
+  if(!state.started)return;
+  if(done){
+    const a=state.answers.slice(bank.practice.length),n=a.filter(x=>x.correct).length;
+    const withheld=a.filter(x=>x.expected==='defer'&&x.action==='defer').length;
+    const fixes=a.filter(x=>x.expected==='revise'&&x.correct).length;
+    $('score').textContent='独立处理正确 '+n+' / '+a.length+' 扇。'+(n>=5&&withheld===2&&fixes===2?'达到本练习通关条件。':'可重新练习并核对出错动作。');
+    $('breakdown').textContent='应补测的 2 扇中正确转交 '+withheld+' 扇。应修订的 2 扇中正确录入 '+fixes+' 扇。';return;
+  }
+  const q=all[i],a=state.answers[i];
+  $('progress').textContent=practice?'引导练习 '+(i+1)+' / 3':'独立复核 '+(i-2)+' / 6';
+  $('name').textContent='复核 '+q.id;$('modelID').textContent=q.id;$('recordID').textContent=q.evidence_id;
+  const fmt=d=>'宽 '+d[0]+' mm　高 '+(d[1]===null?'未记录':d[1]+' mm');
+  $('modelDims').textContent=fmt(q.model);$('recordDims').textContent=fmt(q.evidence);
+  const scale=Math.min(300/q.model[0],128/q.model[1]),w=q.model[0]*scale,h=q.model[1]*scale;
+  for(const [k,v] of Object.entries({x:(360-w)/2,y:(160-h)/2,width:w,height:h}))$('rect').setAttribute(k,v);
+  const guided=practice&&bank.arm==='guided';
+  $('hint').textContent=guided?[explanation(q),'先核对窗号，再分别算宽差和高差。',''][i]:'';
+  $('form').hidden=!!a;$('next').hidden=!a;$('next').textContent=i===all.length-1?'查看结果':i===2?'进入独立复核':'下一扇';
+  $('feedback').textContent=a?(guided?((a.correct?'处理正确。':'本次处理需要更正。')+explanation(q)):'已记录本次操作。'):'';
+  $('action').value='';$('width').value='';$('height').value='';$('inputs').hidden=true;
+  resume();
+}
+$('start').onclick=()=>{state.started=true;save();show()};
+$('action').onchange=()=>{const edit=$('action').value==='revise';$('inputs').hidden=!edit;$('width').required=$('height').required=edit;$('width').disabled=$('height').disabled=!edit};
+$('form').onsubmit=ev=>{
+  ev.preventDefault();if(state.answers.length!==state.idx)return;
+  const q=all[state.idx],action=$('action').value,dims=action==='revise'?[Number($('width').value),Number($('height').value)]:null;
+  if(!Object.hasOwn(labels,action)||dims?.some(v=>!Number.isSafeInteger(v)||v<=0))return;
+  pause();state.answers.push({id:q.id,phase:state.idx<3?'practice':'test',action,dimensions_mm:dims,
+    expected:decision(q),correct:mark(q,action,dims),time_ms:Math.round(state.elapsed)});
+  save();show();$('next').focus();
+};
+$('next').onclick=()=>{if(state.answers.length!==state.idx+1)return;state.idx++;state.elapsed=0;save();show()};
+$('again').onclick=()=>{state=newSession();save();show()};
+$('export').onclick=()=>{
+  const report={version:bank.version,run:state.run,arm:bank.arm,complete:state.idx===all.length,answers:state.answers.map(a=>{
+    if(state.idx===all.length)return a;const {expected,correct,...visible}=a;return visible;
+  })};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='窗复核-'+bank.arm+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+show();
+</script></html>

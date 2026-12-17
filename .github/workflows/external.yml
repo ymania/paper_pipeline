@@ -1,0 +1,40 @@
+name: Gold Coast transfer
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/facade-risk]
+    paths: [".github/workflows/external.yml", "facade/external.py", "experiments/transfer/**"]
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install ".[geometry]"
+      - name: Download public benchmark and check member CRCs
+        run: |
+          curl --fail --location --retry 2 --max-time 600 --output /tmp/gold.zip https://ps2.d2s.org/media/goldcoast-dataset.zip
+          python experiments/transfer/extract.py /tmp/gold.zip /tmp/transfer-data
+      - name: Evaluate four held-out buildings offline
+        run: |
+          sudo unshare --net -- "$pythonLocation/bin/python" -m facade.external /tmp/transfer-data experiments/transfer/source.json output/transfer
+      - name: Report geometry
+        run: |
+          python - <<'PY'
+          import base64,gzip,pathlib
+          for p in sorted(pathlib.Path('output/transfer').glob('building-*.json')):
+              print('RESULT',p.stem,base64.b64encode(gzip.compress(p.read_bytes())).decode())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-transfer-results
+          path: output/transfer/*.json
