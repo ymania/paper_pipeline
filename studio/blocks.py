@@ -1,3 +1,4 @@
+from .grid import post_grid
 import re, math
 
 def validate(scenes):
@@ -22,7 +23,12 @@ def tiers(p,c):
     for i in reversed(range(n)):
         h=2.3 if i==n-1 else p[n+i]-1.1
         yield f'Core{i}',w*.68,w*.36,h,1,0,'BF8B61',[(0,0,z)]
-        yield f'Post{i}',.34,0,h,1,1,'A93E2B',[(min(w*.852,p[i+1]*.72-.36 if i<n-1 and c.get("fit_support",True) else w*.852)*(q/(k-1)-.5),s*w*.218,z) for q in range(k) for s in (-1,1)]
+        if c.get("fit_support",True):
+            bottom=(p[i+1]*.72,p[i+1]*.63*.72) if i<n-1 else (p[i]*1.1,p[i]*.7)
+            xy=post_grid(k,w*.852,w*.218,bottom,(p[i],p[i]*.63),w*.36)
+        else:
+            xy=[(w*.852*(q/(k-1)-.5),s*w*.218) for q in range(k) for s in (-1,1)]
+        yield f'Post{i}',.34,0,h,1,1,'A93E2B',[(x,y,z) for x,y in xy]
         z+=h
         yield f'Roof{i}',p[i],p[i]*.63,1.1 if i else 2.2,.72 if i else .32,0,'546577',[(0,0,z)]
         z+=1.1
