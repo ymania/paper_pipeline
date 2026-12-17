@@ -1,5 +1,7 @@
 # AutoBIM Studio · AutoBIM-Scenes
 
+[照片到原生 RVT：源码、安装与运行](docs/STUDIO-27.md) · [Python 引擎](studio/) · [Revit 工程](revit/)
+
 **研究主线：从多视角原始影像恢复可追溯、可编辑的参数化建筑。** 保留既有窗洞、几何审计与构件验证模块；人工布局只用于合成研究，外部参考模型不输入实景求解器。
 
 [研究总纲与十项缺口](scenes/README.md) · [架构图](scenes/architecture.svg) · [开发进度与运行方法](scenes/PROGRESS.md) · [照片重建入口](scenes/reconstruct.py)
