@@ -43,6 +43,7 @@ class World:
         if d['kind']!='Door' or d['sill']!=0:raise ValueError('floor door required')
         host=nodes[d['host']]
         self.walls={k:w for k,w in nodes.items() if w['kind']=='Wall' and w['level']==host['level']}
+        self.columns=[n for n in nodes.values() if n['kind']=='Column' and n['level']==host['level']]
         self.d=d;self.cell=cell
         ends=np.array([[w['start'],w['end']] for w in self.walls.values()]).reshape(-1,2)
         self.origin=ends.min(0)-2
@@ -76,6 +77,10 @@ class World:
             for l,r in spans:
                 dist=np.hypot(np.maximum(0,np.maximum(l-u,u-r)),np.maximum(0,v-half))
                 np.minimum(field,dist,out=field)
+        for col in self.columns:
+            x,y=col['xy'];h=col['envelope']/2
+            np.minimum(field,np.hypot(np.maximum(0,abs(self.x-x)-h),
+                                      np.maximum(0,abs(self.y-y)-h)),out=field)
         return field
 
     def plan(self,field,radius,start=None,goal=None):

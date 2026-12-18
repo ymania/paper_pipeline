@@ -29,6 +29,9 @@ public class Native:IExternalApplication {
  try{
  var rows=Lines("scene.tsv").Select(line=>line.Split('\t')).ToList();
  d=app.NewProjectDocument(Lines("template.txt")[0]);
+ var ids=new Dictionary<string,string>();
+ var grids=new Dictionary<string,Grid>();
+ var dims=new List<string>();
  var levels=new Dictionary<string,Level>();
  var walls=new Dictionary<string,Wall>();
  var types=new Dictionary<string,FamilySymbol>();
@@ -41,7 +44,7 @@ public class Native:IExternalApplication {
  if(r[0]=="Level"){
  double z=F(r[2]);
  var level=All<Level>(d).FirstOrDefault(l=>Math.Abs(l.ProjectElevation-z)<1e-6)??Level.Create(d,z);
- levels.Add(r[1],level);
+ levels.Add(r[1],level);ids.Add(r[1],level.UniqueId);
  }else if(r[0]=="Wall"){
  if(!layers.ContainsKey(r[7])){
  var wt=(WallType)template.Duplicate("AB-Wall-"+layers.Count);
@@ -73,7 +76,38 @@ public class Native:IExternalApplication {
  var host=walls[r[2]];var level=(Level)d.GetElement(host.LevelId);
  var win=d.Create.NewFamilyInstance(new XYZ(F(r[4]),F(r[5]),level.ProjectElevation+F(r[8])),types[r[3]],host,level,StructuralType.NonStructural);
  if(!door)win.get_Parameter(S).Set(F(r[8]));win.get_Parameter(M).Set(r[1]);
+ }else if(r[0]=="Grid"){
+ bool x=r[2]=="X";double a=F(r[3]),lo=F(r[4]),hi=F(r[5]);
+ var g=Grid.Create(d,Line.CreateBound(x?new XYZ(a,lo,0):new XYZ(lo,a,0),x?new XYZ(a,hi,0):new XYZ(hi,a,0)));
+ g.Name=r[1];grids.Add(r[1],g);ids.Add(r[1],g.UniqueId);
+ }else if(r[0]=="Column"||r[0]=="Beam"){
+ bool col=r[0]=="Column";
+ var category=col?BuiltInCategory.OST_StructuralColumns:BuiltInCategory.OST_StructuralFraming;
+ var fs=All<FamilySymbol>(d).First(f=>f.Category!=null&&f.Category.Id.Value==(long)category);
+ if(!fs.IsActive){fs.Activate();d.Regenerate();}
+ var lv=levels[r[2]];FamilyInstance member;
+ if(col){
+ member=d.Create.NewFamilyInstance(new XYZ(F(r[4]),F(r[5]),lv.ProjectElevation),fs,lv,StructuralType.Column);
+ member.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_PARAM).Set(levels[r[3]].Id);
+ member.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM).Set(0.0);
+ member.get_Parameter(BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM).Set(0.0);
+ }else{
+ var axis=Line.CreateBound(new XYZ(F(r[3]),F(r[4]),lv.ProjectElevation),new XYZ(F(r[5]),F(r[6]),lv.ProjectElevation));
+ member=d.Create.NewFamilyInstance(axis,fs,lv,StructuralType.Beam);}
+ member.get_Parameter(M).Set(r[1]);ids.Add(r[1],member.UniqueId);
  }else throw new InvalidOperationException("unknown op");}
+ if(grids.Count>0){
+ d.Regenerate();
+ var plan=ViewPlan.Create(d,All<ViewFamilyType>(d).First(t=>t.ViewFamily==ViewFamily.FloorPlan).Id,levels.Values.OrderBy(l=>l.ProjectElevation).First().Id);
+ plan.Name="AB-Frame";
+ foreach(string axisName in new[]{"X","Y"}){
+ var group=rows.Where(r=>r[0]=="Grid"&&r[2]==axisName).OrderBy(r=>F(r[3])).ToArray();
+ for(int i=1;i<group.Length;i++){
+ var refs=new ReferenceArray();refs.Append(new Reference(grids[group[i-1][1]]));refs.Append(new Reference(grids[group[i][1]]));
+ double offset=F(group[i][4])+1;
+ var line=axisName=="X"?Line.CreateUnbound(new XYZ(0,offset,0),XYZ.BasisX):Line.CreateUnbound(new XYZ(offset,0,0),XYZ.BasisY);
+ dims.Add(d.Create.NewDimension(plan,line,refs).UniqueId);}}}
+
  var view=View3D.CreateIsometric(d,All<ViewFamilyType>(d).First(v=>v.ViewFamily==ViewFamily.ThreeDimensional).Id);
  view.Name="AB36";view.DisplayStyle=DisplayStyle.Shading;
  view.SetCategoryHidden(new ElementId(BuiltInCategory.OST_Levels),true);
@@ -100,6 +134,25 @@ public class Native:IExternalApplication {
  var expected=new XYZ(F(r[4]),F(r[5]),level.ProjectElevation+F(r[8]));
  Check(win.Host.Id==wall.Id&&((LocationPoint)win.Location).Point.DistanceTo(expected)<.001,"placement "+r[1]);
  Check(Math.Abs(win.Symbol.get_Parameter(W).AsDouble()-F(r[6]))<.001&&Math.Abs(win.Symbol.get_Parameter(H).AsDouble()-F(r[7]))<.001,"size");}
+ foreach(var dimId in dims){
+ var dim=(Dimension)d.GetElement(dimId);
+ double span=dim.Value.Value;Log("span m "+span*.3048);
+ var grid=(Grid)d.GetElement(dim.References.get_Item(1));
+ using(var edit=new Transaction(d,"Axis association")){
+ edit.Start();ElementTransformUtils.MoveElement(d,grid.Id,((Line)dim.Curve).Direction*F("0.1"));d.Regenerate();
+ Check(Math.Abs(Math.Abs(dim.Value.Value-span)-F("0.1"))<1e-5,"dimension response");edit.RollBack();}
+ Check(Math.Abs(dim.Value.Value-span)<1e-5,"dimension restore");}
+ var read=new List<string>();
+ foreach(var r in rows){
+ string key=r[1];
+ Element e=ids.ContainsKey(key)?d.GetElement(ids[key]):r[0]=="Wall"?(Element)actual[key]:r[0]=="Door"?doors[key]:r[0]=="Window"?windows[key]:decks[key];
+ Check(e!=null,"missing "+key);
+ if(r[0]=="Column"){
+ var point=((LocationPoint)e.Location).Point;
+ Check(Math.Abs(point.X-F(r[4]))<.001&&Math.Abs(point.Y-F(r[5]))<.001&&e.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_PARAM).AsElementId()==d.GetElement(ids[r[3]]).Id,"column "+key);}
+ if(r[0]=="Beam")Check(Math.Abs(((LocationCurve)e.Location).Curve.Length-Math.Sqrt(Math.Pow(F(r[5])-F(r[3]),2)+Math.Pow(F(r[6])-F(r[4]),2)))<.001,"beam span "+key);
+ read.Add(key+"\t"+r[0]+"\t"+e.UniqueId);}
+ File.WriteAllLines(P("readback.tsv"),read);
  Log("levels "+levels.Count+" walls "+actual.Count+" windows "+windows.Count);
  foreach(var batch in windows.Values.GroupBy(w=>w.Symbol.Id)){
  var par=batch.First().Symbol.get_Parameter(W);
@@ -110,8 +163,16 @@ public class Native:IExternalApplication {
  Check(delta>0,"window cut");Log(batch.Count()+" instances volume delta "+delta);
  t.RollBack();}
  Check(Math.Abs(before-actual.Values.Sum(w=>Vol(w)))<.0001,"restore");}
+ foreach(var pair in doors){
+ var door=pair.Value;var width=door.Symbol.get_Parameter(W);double orig=width.AsDouble();
+ using(var tx=new Transaction(d,"Door edit test")){
+ tx.Start();width.Set(orig+F("0.05"));d.Regenerate();
+ Check(Math.Abs(width.AsDouble()-orig-F("0.05"))<1e-6,"door width");
+ Log(pair.Key+" edited width m "+width.AsDouble()*.3048);tx.RollBack();}
+ Check(Math.Abs(width.AsDouble()-orig)<1e-6,"door restore");}
  var o=new ImageExportOptions{FilePath=P("Preview"),ExportRange=ExportRange.SetOfViews,ZoomType=ZoomFitType.FitToPage,PixelSize=1400,HLRandWFViewsFileType=ImageFileType.PNG};
  o.SetViewsAndSheets(new List<ElementId>{All<View3D>(d).Single(v=>v.Name=="AB36").Id});d.ExportImage(o);
+ if(dims.Count>0){o.FilePath=P("Plan");o.SetViewsAndSheets(new List<ElementId>{All<ViewPlan>(d).Single(v=>v.Name=="AB-Frame").Id});d.ExportImage(o);}
  File.WriteAllText(P("result.txt"),"PASS");
  }catch(Exception ex){File.WriteAllText(P("result.txt"),"FAIL "+ex);}
  finally{if(d!=null&&d.IsValidObject&&!d.IsModifiable)d.Close(false);}

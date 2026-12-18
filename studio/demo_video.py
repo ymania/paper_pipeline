@@ -5,7 +5,9 @@ from functools import lru_cache
 from PIL import Image,ImageDraw,ImageFont
 from imageio_ffmpeg import get_ffmpeg_exe
 root=Path(sys.argv[1])
-if (root/'job.json').exists() and json.loads((root/'job.json').read_text())!=json.loads((Path(__file__).resolve().parents[1]/'jobs/office.json').read_text()):
+framed=(root/'job.json').exists() and json.loads((root/'job.json').read_text())==json.loads((Path(__file__).resolve().parents[1]/'jobs/frame.json').read_text())
+if framed and not (root/'bound.scene.json').is_file():raise ValueError('missing native evidence')
+if not framed and (root/'job.json').exists() and json.loads((root/'job.json').read_text())!=json.loads((Path(__file__).resolve().parents[1]/'jobs/office.json').read_text()):
     raise ValueError('Stage 38 captions require the original office job')
 trace=json.loads((root/'trace.json').read_text())
 events=trace['events']
@@ -55,6 +57,10 @@ def plan(event,t,dur,robot):
     for y in range(17):d.line((pt(0,y),pt(18,y)),light)
     for w in walls:
         d.line((pt(*w['start']),pt(*w['end'])),navy,round(w['thickness']*24))
+    for col in nodes.values():
+        if col['kind']=='Column' and col['level']=='L_0':
+            x,y=pt(*col['xy']);r=12*col['envelope']
+            d.rectangle((x-r,y-r,x+r,y+r),fill='#835330')
     a=9-event['width']/2;b=18-a
     d.line((pt(a,0),pt(b,0)),'white',9)
     if event['action'] in ('partial','full'):
@@ -117,7 +123,7 @@ def draw(time):
     elif i==8:
         im.paste(revit,(362-revit.width//2,366-revit.height//2))
         text(745,158,'Revit 2024   /   原生模型',26,teal,True)
-        for j,(k,v) in enumerate([('墙体 / 窗','24 / 71'),('楼板 / 平屋顶','4 / 1'),('入口门宽','1.40 m'),('保存前警告','0')]):
+        for j,(k,v) in enumerate([('墙体 / 窗','24 / 71'),('楼板 / 平屋顶','4 / 1'),('入口门宽','1.40 m'),(('结构柱 / 梁','36 / 48') if framed else ('保存前警告','0'))]):
             text(745,244+j*64,k,22,muted);text(1195,244+j*64,v,28,navy,True,'rm')
         box(744,521,450, 60,'#D3F1E8')
         text(969,551,'模型重开与门窗校验通过',22,teal,True,'mm')
@@ -139,7 +145,7 @@ def draw(time):
     d.rectangle((0,709,1280*time/duration,720),teal)
     return im
 if __name__=='__main__':
-    enc=subprocess.Popen([get_ffmpeg_exe(),'-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s','1280x720','-r',str(fps),'-i','-','-c:v','libx264','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart',str(root/'AutoBIM38.mp4')],stdin=subprocess.PIPE)
+    enc=subprocess.Popen([get_ffmpeg_exe(),'-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s','1280x720','-r',str(fps),'-i','-','-c:v','libx264','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart',str(root/('Frame43.mp4' if framed else 'AutoBIM38.mp4'))],stdin=subprocess.PIPE)
     for n in range(duration*fps):
         im=draw(n/fps)
         if n in (96,552,576,720,984):im.save(root/f'still{n}.png')

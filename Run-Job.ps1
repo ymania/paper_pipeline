@@ -17,5 +17,9 @@ try {
   Copy-Item revit/dsl/Native.cs,revit/Native.addin,revit/Launch.ps1 $run.FullName
   & "$run/Launch.ps1" -Revit $Revit -Template $Template
   if((Get-Content "$run/Check-*/result.txt" -ErrorAction Stop) -ne "PASS"){throw "Revit validation failed"}
+  $check=(Get-Item "$run/Check-*").FullName
+  & $Python -m studio.bind $dest $check
+  if($LASTEXITCODE){throw "Binding failed"}
+  Copy-Item "$check/Preview*.jpg" "$dest/revit.jpg" -ErrorAction SilentlyContinue
  }
 } finally {Pop-Location}
