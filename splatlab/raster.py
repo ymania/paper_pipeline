@@ -48,6 +48,17 @@ def raster(g:wp.array2d(dtype=float), ids:wp.array(dtype=int), offsets:wp.array(
 
 def render(uv,depth,cov,attrs,image):
     h,w=image.shape[:2]
+    g,ids,offsets=bin_tiles(uv,depth,cov,attrs,h,w)
+    def arr(a,dtype):
+        return wp.array(np.ascontiguousarray(a),dtype=dtype,device='cuda:0')
+    out=wp.zeros((h*w,4),dtype=float,device='cuda:0')
+    grad=wp.zeros(g.shape,dtype=float,device='cuda:0')
+    wp.launch(raster,h*w,inputs=[arr(g,wp.float32),arr(ids,wp.int32),arr(offsets,wp.int32),w,
+              arr(image.reshape(-1,3),wp.float32),out,grad],device='cuda:0')
+    return out.numpy().reshape(h,w,4),grad.numpy().astype(float)
+
+
+def bin_tiles(uv,depth,cov,attrs,h,w):
     r=np.sqrt(12*cov.diagonal(axis1=1,axis2=2))
     size=np.array([(w+15)//16,(h+15)//16])
     lo=np.clip(np.floor((uv-r)/16),0,size).astype(int)
@@ -63,10 +74,4 @@ def render(uv,depth,cov,attrs,image):
     ids=ids[np.argsort(t,kind='stable')]
     inv=np.linalg.inv(cov)
     g=np.c_[uv,inv[:,0,:],inv[:,1,1],attrs]
-    def arr(a,dtype):
-        return wp.array(np.ascontiguousarray(a),dtype=dtype,device='cuda:0')
-    out=wp.zeros((h*w,4),dtype=float,device='cuda:0')
-    grad=wp.zeros(g.shape,dtype=float,device='cuda:0')
-    wp.launch(raster,h*w,inputs=[arr(g,wp.float32),arr(ids,wp.int32),arr(offsets,wp.int32),w,
-              arr(image.reshape(-1,3),wp.float32),out,grad],device='cuda:0')
-    return out.numpy().reshape(h,w,4),grad.numpy().astype(float)
+    return g,ids,offsets
