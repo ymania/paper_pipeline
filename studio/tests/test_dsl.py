@@ -22,3 +22,19 @@ class Program(unittest.TestCase):
 
     def test_registration(self):
         with self.assertRaises(ValueError):block('Wall')(lambda:None)
+
+    def test_decks(self):
+        s=json.loads(Path('revit/dsl/apartment36.json').read_text())
+        s['blocks'][0]['count_levels']=3
+        nodes=compile_graph(s)['nodes']
+        self.assertAlmostEqual(nodes['Deck_Roof']['z'],9.6)
+        self.assertEqual(nodes['Deck_2']['area'],300)
+        self.assertEqual(nodes['MainDoor']['host'],'W0_0')
+        self.assertNotIn('Glass0_0_4',nodes)
+        s['blocks'][1]['end'][0]=27
+        with self.assertRaisesRegex(ValueError,'open perimeter'):compile_graph(s)
+
+    def test_entry(self):
+        s=json.loads(Path('revit/dsl/office36.json').read_text())
+        s['blocks'][-1]['width']=2.5
+        with self.assertRaisesRegex(ValueError,'entry clearance'):compile_graph(s)

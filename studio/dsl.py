@@ -51,6 +51,33 @@ def windows(nodes,id,host,columns,width,height,sill):
             nodes[f'{id}_{i}_{j}']=dict(kind='Window',host=key,type=id,width=width,height=height,sill=sill,
                 xy=[a+(b-a)*(j+.5)/columns for a,b in zip(w['start'],w['end'])])
 
+@block('Decks')
+def decks(nodes,id,boundary):
+    require(len(boundary)>=3 and len(set(boundary))==len(boundary),'boundary')
+    walls=[[n for k,n in nodes.items() if n['kind']=='Wall' and k.rsplit('_',1)[0]==name] for name in boundary]
+    require(len({len(a) for a in walls})==1 and walls[0],'missing perimeter')
+    for i,ring in enumerate(zip(*walls)):
+        require(len({w['level'] for w in ring})==1,'levels')
+        require(all(a['end']==b['start'] for a,b in zip(ring,ring[1:]+ring[:1])),'open perimeter')
+        xy=[w['start'] for w in ring]
+        area=abs(sum(a*d-b*c for (a,b),(c,d) in zip(xy,xy[1:]+xy[:1])))/2
+        require(area>.1,'area')
+        key=ring[0]['level']
+        z=nodes[key]['z']
+        nodes[f'{id}_{i}']=dict(kind='Floor',level=key,z=z,xy=xy,area=area)
+    top=z+nodes[key]['height']
+    nodes[id+'_Top']=dict(kind='Level',z=top,height=0)
+    nodes[id+'_Roof']=dict(kind='Roof',level=id+'_Top',z=top,xy=xy,area=area)
+
+@block('Entry')
+def entry(nodes,id,replace,width,height):
+    positive(width,height)
+    old=nodes.get(replace,{})
+    require(old.get('kind')=='Window','missing opening')
+    require(height+.1<nodes[old['host']]['height'] and width<=old['width'],'entry clearance')
+    del nodes[replace]
+    nodes[id]=dict(kind='Door',host=old['host'],type=id,xy=old['xy'],width=width,height=height,sill=0)
+
 def compile_graph(spec):
     nodes={};seen=set()
     for op in spec['blocks']:
@@ -68,7 +95,8 @@ def emit(graph):
         k=n['kind']
         if k=='Level':values=[n['z']]
         elif k=='Wall':values=[n['level'],*n['start'],*n['end'],n['thickness'],n['height']]
-        elif k=='Window':values=[n['host'],n['type'],*n['xy'],n['width'],n['height'],n['sill']]
+        elif k in ('Floor','Roof'):values=[n['level'],n['area'],n['z'],*(v for pt in n['xy'] for v in pt)]
+        elif k in ('Window','Door'):values=[n['host'],n['type'],*n['xy'],n['width'],n['height'],n['sill']]
         else:raise ValueError(k)
         yield '\t'.join(map(str,[k,key,*values]))
 

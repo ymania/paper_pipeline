@@ -1,0 +1,119 @@
+{
+  "blocks": [
+    {
+      "op": "Levels",
+      "id": "L",
+      "count_levels": 4,
+      "interval": 3.2
+    },
+    {
+      "op": "Wall",
+      "id": "W0",
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        18,
+        0
+      ],
+      "thickness": 0.24,
+      "levels": "L"
+    },
+    {
+      "op": "WindowArray",
+      "id": "Glass0",
+      "host": "W0",
+      "columns": 5,
+      "width": 1.5,
+      "height": 1.8,
+      "sill": 0.85
+    },
+    {
+      "op": "Wall",
+      "id": "W1",
+      "start": [
+        18,
+        0
+      ],
+      "end": [
+        18,
+        16
+      ],
+      "thickness": 0.24,
+      "levels": "L"
+    },
+    {
+      "op": "WindowArray",
+      "id": "Glass1",
+      "host": "W1",
+      "columns": 4,
+      "width": 1.5,
+      "height": 1.8,
+      "sill": 0.85
+    },
+    {
+      "op": "Wall",
+      "id": "W2",
+      "start": [
+        18,
+        16
+      ],
+      "end": [
+        0,
+        16
+      ],
+      "thickness": 0.24,
+      "levels": "L"
+    },
+    {
+      "op": "WindowArray",
+      "id": "Glass2",
+      "host": "W2",
+      "columns": 5,
+      "width": 1.5,
+      "height": 1.8,
+      "sill": 0.85
+    },
+    {
+      "op": "Wall",
+      "id": "W3",
+      "start": [
+        0,
+        16
+      ],
+      "end": [
+        0,
+        0
+      ],
+      "thickness": 0.24,
+      "levels": "L"
+    },
+    {
+      "op": "WindowArray",
+      "id": "Glass3",
+      "host": "W3",
+      "columns": 4,
+      "width": 1.5,
+      "height": 1.8,
+      "sill": 0.85
+    },
+    {
+      "op": "Decks",
+      "id": "Deck",
+      "boundary": [
+        "W0",
+        "W1",
+        "W2",
+        "W3"
+      ]
+    },
+    {
+      "op": "Entry",
+      "id": "MainDoor",
+      "replace": "Glass0_0_2",
+      "width": 1.2,
+      "height": 2.2
+    }
+  ]
+}
