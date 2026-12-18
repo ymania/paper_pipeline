@@ -76,7 +76,7 @@ def run(root,out):
     views=json.loads((root/'views.json').read_text())['views']
     images=[];cams=[];obs=[]
     for j,v in enumerate(views):
-        im=cv.imread(str(root/f'{j:03}.png'))
+        im=cv.imdecode(np.fromfile(root/f'{j:03}.png',np.uint8),1)
         images.append(im)
         P=camera(v,im.shape[1],im.shape[0]);cams.append(P)
         with np.load(root/f'{j:03}.npz') as f:d=dict(f)
@@ -131,7 +131,7 @@ def run(root,out):
             cv.polylines(images[j],[p.astype(np.int32)],True,(0,255,255),1,cv.LINE_AA)
             cv.putText(images[j],str(idx),tuple(p[0].astype(int)),cv.FONT_HERSHEY_SIMPLEX,.4,(0,255,255),1)
     out.mkdir(parents=True,exist_ok=False)
-    for j,im in enumerate(images):cv.imwrite(str(out/f'{j:03}.png'),im)
+    for j,im in enumerate(images):cv.imencode('.png',im)[1].tofile(out/f'{j:03}.png')
     result=dict(units='COLMAP scene units',observations=len(obs),tracks=len(tracks),candidates=records,review=review)
     (out/'windows.json').write_text(json.dumps(result,indent=2))
     print(len(review),len(obs),len(tracks),len(records),[len(r['views']) for r in records])
