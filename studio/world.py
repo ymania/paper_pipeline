@@ -55,7 +55,9 @@ class World:
         normal=np.array([-direction[1],direction[0]])
         self.start=np.array(d['xy'])-normal*np.sign(normal@(self.target-d['xy']))*1.5
 
-    def clearance(self,state):
+    def clearance(self,state,blocked=None):
+        if blocked is not None and (not math.isfinite(blocked) or blocked<0):
+            raise ValueError("blocked width")
         field=np.full(self.shape,np.inf)
         for k,w in self.walls.items():
             a,b=w['start'];dx,dy=np.subtract(w['end'],w['start'])/w['length']
@@ -68,7 +70,9 @@ class World:
                 lo=mid-self.d['width']/2;hi=mid+self.d['width']/2
                 spans=[(-half,lo),(hi,w['length']+half)]
                 if state.barrier!='none':
-                    spans.append((lo,hi if state.barrier=='full' else mid))
+                    end=mid if blocked is None else min(hi,lo+blocked)
+                    if end>lo or state.barrier=='full':
+                        spans.append((lo,hi if state.barrier=='full' else end))
             for l,r in spans:
                 dist=np.hypot(np.maximum(0,np.maximum(l-u,u-r)),np.maximum(0,v-half))
                 np.minimum(field,dist,out=field)

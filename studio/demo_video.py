@@ -5,6 +5,8 @@ from functools import lru_cache
 from PIL import Image,ImageDraw,ImageFont
 from imageio_ffmpeg import get_ffmpeg_exe
 root=Path(sys.argv[1])
+if (root/'job.json').exists() and json.loads((root/'job.json').read_text())!=json.loads((Path(__file__).resolve().parents[1]/'jobs/office.json').read_text()):
+    raise ValueError('Stage 38 captions require the original office job')
 trace=json.loads((root/'trace.json').read_text())
 events=trace['events']
 nodes=json.loads((root/'initial.scene.json').read_text())['nodes']
