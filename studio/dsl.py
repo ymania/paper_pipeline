@@ -1,0 +1,83 @@
+"""Declarative building blocks, SI input. No eval or case-specific dispatch."""
+import math,re,json
+from pathlib import Path
+
+REGISTRY={}
+def block(name):
+    def register(fn):
+        if name in REGISTRY:raise ValueError(name)
+        REGISTRY[name]=fn
+        return fn
+    return register
+
+def require(ok,msg):
+    if not ok:raise ValueError(msg)
+
+def positive(*values):
+    require(all(type(v) in (float,int) and math.isfinite(v) and 0<v<500 for v in values),'dimensions')
+
+def count(n):
+    require(type(n)==int and 1<=n<=100,'count')
+    return range(n)
+
+@block('Levels')
+def levels(nodes,id,count_levels,interval):
+    positive(interval)
+    for i in count(count_levels):
+        nodes[f'{id}_{i}']=dict(kind='Level',z=i*interval,height=interval)
+
+@block('Wall')
+def wall(nodes,id,start,end,thickness,levels):
+    positive(thickness)
+    require(all(len(p)==2 and all(type(x) in (float,int) and abs(x)<1000 for x in p) for p in (start,end)),'endpoint')
+    length=math.dist(start,end)
+    require(length>thickness,'wall length')
+    selected=[(k,v) for k,v in nodes.items() if v['kind']=='Level' and k.rsplit('_',1)[0]==levels]
+    require(selected,'missing levels')
+    for i,(key,level) in enumerate(selected):
+        nodes[f'{id}_{i}']=dict(kind='Wall',level=key,start=start,end=end,thickness=thickness,length=length,height=level['height'])
+
+@block('WindowArray')
+def windows(nodes,id,host,columns,width,height,sill):
+    positive(width,height,sill)
+    selected=[(k,v) for k,v in nodes.items() if v['kind']=='Wall' and k.rsplit('_',1)[0]==host]
+    require(selected,'missing wall')
+    indices=count(columns)
+    for i,(key,w) in enumerate(selected):
+        pitch=w['length']/columns
+        require(width+.1<pitch and sill+height+.1<w['height'],'window clearance')
+        require(not any(o.get('host')==key for o in nodes.values()),'duplicate array')
+        for j in indices:
+            nodes[f'{id}_{i}_{j}']=dict(kind='Window',host=key,type=id,width=width,height=height,sill=sill,
+                xy=[a+(b-a)*(j+.5)/columns for a,b in zip(w['start'],w['end'])])
+
+def compile_graph(spec):
+    nodes={};seen=set()
+    for op in spec['blocks']:
+        key=op['id']
+        require(re.fullmatch('[A-Za-z][A-Za-z0-9]{0,23}',key) and key.lower() not in seen,'id')
+        seen.add(key.lower())
+        fn=REGISTRY.get(op['op'])
+        require(fn,'unknown block')
+        fn(nodes,**{k:v for k,v in op.items() if k!='op'})
+    require(any(v['kind']=='Wall' for v in nodes.values()),'no walls')
+    return dict(schema='studio.scene/1',units='m',source='design',nodes=nodes)
+
+def emit(graph):
+    for key,n in graph['nodes'].items():
+        k=n['kind']
+        if k=='Level':values=[n['z']]
+        elif k=='Wall':values=[n['level'],*n['start'],*n['end'],n['thickness'],n['height']]
+        elif k=='Window':values=[n['host'],n['type'],*n['xy'],n['width'],n['height'],n['sill']]
+        else:raise ValueError(k)
+        yield '\t'.join(map(str,[k,key,*values]))
+
+if __name__=='__main__':
+    import sys
+    src,out=map(Path,sys.argv[1:])
+    g=compile_graph(json.loads(src.read_text(encoding='utf-8-sig')))
+    rows=list(emit(g))
+    out.mkdir(exist_ok=False,parents=True)
+    (out/'scene.json').write_text(json.dumps(g,indent=2))
+    (out/'scene.tsv').write_text('\n'.join(rows))
+    print(len(rows))
