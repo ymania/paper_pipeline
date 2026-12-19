@@ -52,7 +52,7 @@ class Studio:
         self.busy=False
         self.d=None
         self.q=queue.Queue()
-        r.title('AutoBIM Studio   /   建筑生成与验证     0.49')
+        r.title('AutoBIM Studio   /   建筑生成与验证     0.50')
         r.geometry('1120x740')
         r.minsize(960,640)
         r.option_add('*Font','{Microsoft YaHei UI} 10')
@@ -79,6 +79,8 @@ class Studio:
             w=tk.Button(bar,text=title,command=lambda f=fn:self.guard(f),bg='#007d75' if fn==self.solve else '#213d53',fg='white',relief='flat',pady=7)
             w.pack(fill='x',padx=16,pady=4)
             self.btn.append(w)
+        from studio.lab50 import Lab
+        self.lab=Lab(self,B,samples)
         self.base=None
         for p in Path(sys.executable if frozen else __file__).parents:
             loc=p/'Journal/V8/RVT'
@@ -264,6 +266,19 @@ def smoke(out):
         fuse(views,out/'fusion')
         info['tracks']=len(read(out/'fusion/observed.scene.json')['nodes'])
         assert info['tracks']==10
+        from studio.lab50 import reconstruct,learn,gpu
+        lab=ui.lab
+        lab.building()
+        lab.cloud()
+        pair=reconstruct(sorted(lab.data.glob('*.JPG'))[::2],out)
+        lab.show(*pair,'test')
+        info['sparse']=len(pair[0])
+        lab.picture(Image.open(learn(samples,out)),'test')
+        info['mask_pixels']=int(__import__('numpy').load(out/'prediction.npy').sum())
+        if '--gpu' in sys.argv:
+            result=gpu(lab.base,out)
+            lab.compare(result)
+            info['gpu']=read(result/'stats.json')
         r.destroy()
         info['passed']=True
     except Exception:
