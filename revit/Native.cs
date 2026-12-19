@@ -45,13 +45,63 @@ public class Native:IExternalApplication {
 
  string Tag(FamilyInstance i){return i.get_Parameter(M).AsString();}
  double Z(FamilyInstance i){return ((LocationPoint)i.Location).Point.Z;}
+ XYZ PointOf(FamilyInstance i){return ((LocationPoint)i.Location).Point;}
+ List<string[]> GridRows(string title){
+ return File.Exists(P("grid.tsv"))?Lines("grid.tsv").Select(s=>s.Split('\t')).Where(r=>r[0]==title).ToList():new List<string[]>();}
+ void BindGrid(Document doc,string title,List<FamilyInstance> items){
+ var grid=GridRows(title);
+ if(grid.Count==0)return;
+ var plan=All<ViewPlan>(doc).First(v=>!v.IsTemplate&&v.ViewType==ViewType.FloorPlan);
+ var plane=doc.Create.NewReferencePlane(new XYZ(0,-50,0),new XYZ(0,50,0),XYZ.BasisZ,plan);
+ plane.Name="AB_GridOrigin";plane.Pinned=true;
+ doc.Regenerate();
+ foreach(var g in grid.GroupBy(r=>r[1])){
+ var driver=GlobalParameter.Create(doc,"ABSpan_"+g.Key,SpecTypeId.Length);
+ driver.SetValue(new DoubleParameterValue(F(g.First()[3])));
+ var labels=new Dictionary<int,GlobalParameter>();
+ foreach(var r in g){
+ int step=Math.Abs(int.Parse(r[4]));
+ if(step==0)continue;
+ if(!labels.ContainsKey(step)){
+ var label=GlobalParameter.Create(doc,"ABX_"+g.Key+"_"+step,SpecTypeId.Length);
+ label.SetFormula(driver.Name+" * "+step+" / "+r[5]);
+ labels.Add(step,label);}
+ var obj=items.Single(i=>Tag(i)==r[2]);
+ var center=obj.GetReferences(FamilyInstanceReferenceType.CenterLeftRight);
+ Check(center!=null&&center.Count>0,"no column center "+r[2]);
+ var refs=new ReferenceArray();refs.Append(plane.GetReference());refs.Append(center[0]);
+ var pos=PointOf(obj);
+ var dim=doc.Create.NewDimension(plan,Line.CreateBound(new XYZ(0,pos.Y,0),new XYZ(pos.X,pos.Y,0)),refs);
+ Check(dim!=null&&labels[step].CanLabelDimension(dim.Id),"grid dimension "+r[2]);
+ labels[step].LabelDimension(dim.Id);}
+ Log("grid "+g.Key+" "+g.Count());}
+ }
+ void CheckGrid(Document doc,string title,List<FamilyInstance> items){
+ var original=items.ToDictionary(Tag,PointOf);
+ foreach(var g in GridRows(title).GroupBy(r=>r[1])){
+ var gp=All<GlobalParameter>(doc).Single(a=>a.Name=="ABSpan_"+g.Key);
+ var rows=g.ToDictionary(r=>r[2]);
+ double span=F(g.First()[3]);
+ using(var tx=new Transaction(doc,"Span test")){
+ tx.Start();gp.SetValue(new DoubleParameterValue(span-100/304.8));doc.Regenerate();
+ foreach(var obj in items){
+ var id=Tag(obj);
+ double fraction=rows.ContainsKey(id)?double.Parse(rows[id][4])/int.Parse(rows[id][5]):0;
+ var diff=(PointOf(obj)-original[id])*304.8;
+ File.AppendAllText(P("span.tsv"),String.Join("\t",title,g.Key,id,diff.X.ToString("R",CultureInfo.InvariantCulture),diff.Y.ToString("R",CultureInfo.InvariantCulture),diff.Z.ToString("R",CultureInfo.InvariantCulture))+Environment.NewLine);
+ Check((diff+XYZ.BasisX*(100*fraction)).GetLength()<.01,"span motion "+id);}
+ Check(tx.RollBack()==TransactionStatus.RolledBack,"span rollback");}
+ Check(items.All(i=>PointOf(i).DistanceTo(original[Tag(i)])*304.8<.01),"restore span");
+ Log("span verified "+g.Key);}
+ }
+
  void Link(Document doc,string title,List<FamilyInstance> items){
  var rows=Lines("links.tsv").Select(x=>x.Split('\t')).Where(r=>r[0]==title).ToList();
  if(rows.Count==0)return;
  var hs=rows.Where(r=>r[1]=="H").ToList();
  var zs=rows.Where(r=>r[1]=="Z").ToDictionary(r=>r[2]);
  var drivers=new Dictionary<string,ElementId>();
- var baseline=items.ToDictionary(Tag,Z);
+ var baseline=items.ToDictionary(Tag,PointOf);
  Func<string,double,GlobalParameter> create=(name,value)=>{
  var gp=GlobalParameter.Create(doc,name,SpecTypeId.Length);
  gp.SetValue(new DoubleParameterValue(value));return gp;};
@@ -90,8 +140,9 @@ public class Native:IExternalApplication {
  if(offset==null||offset.IsReadOnly)offset=obj.get_Parameter(BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM);
  if(offset!=null&&!offset.IsReadOnly)offset.Set(0.0);
  }
+ BindGrid(doc,title,items);
  Check(tx.Commit()==TransactionStatus.Committed,"links");}
- Check(items.All(i=>Math.Abs(Z(i)-baseline[Tag(i)])<1e-5),"link changed initial model");
+ Check(items.All(i=>PointOf(i).DistanceTo(baseline[Tag(i)])<1e-5),"link changed initial model");
  doc.SaveAs(P(title+"_Linked.rvt"));
  Log("linked "+title+" "+drivers.Count+" "+zs.Count);
  }
@@ -99,6 +150,7 @@ public class Native:IExternalApplication {
  var items=All<FamilyInstance>(doc).Where(i=>(Tag(i)??"").StartsWith(title+"-")).ToList();
  var rows=Lines("links.tsv").Select(x=>x.Split('\t')).Where(r=>r[0]==title).ToList();
  var zs=rows.Where(r=>r[1]=="Z").ToDictionary(r=>r[2]);
+ CheckGrid(doc,title,items);
  var old=items.ToDictionary(Tag,Z);
  foreach(var key in rows.Where(r=>r[1]=="H").Select(r=>r[4]).Distinct()){
  var gp=All<GlobalParameter>(doc).Single(g=>g.Name=="ABH_"+key);
